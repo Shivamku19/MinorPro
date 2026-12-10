@@ -103,6 +103,8 @@ class MonteCarloResult:
     s_h: Distribution
     ci_level: float = 0.90
     notes: list[str] = field(default_factory=list)
+    n_rejected_hs_outliers: int = 0
+    n_rejected_ws_outliers: int = 0
 
     def summary_table(self) -> list[dict]:
         return [
@@ -179,6 +181,8 @@ def _simulate(
 
     volumes_arr = np.asarray(volumes, dtype=float)
     kept_vol, rejected_vol = reject_outliers(volumes_arr, reject_sigma)
+    _, hs_rej = reject_outliers(np.asarray(heights, dtype=float), reject_sigma)
+    _, ws_rej = reject_outliers(np.asarray(widths, dtype=float), reject_sigma)
 
     # Keep the other quantities aligned with the volume samples that survived.
     if volumes_arr.size and rejected_vol.size:
@@ -204,6 +208,8 @@ def _simulate(
         s_h=Distribution("Horizontal pixel scale s_h", "m/px", arr(sh_keep)),
         ci_level=ci_level,
         notes=notes,
+        n_rejected_hs_outliers=int(hs_rej.size),
+        n_rejected_ws_outliers=int(ws_rej.size),
     )
 
 
@@ -225,15 +231,17 @@ def simulate_from_ensemble(
     seed: int | None = 42,
 ) -> MonteCarloResult:
     """Monte Carlo over an ensemble of real LLM reference-object responses."""
-    if not vertical_refs or not horizontal_refs:
+    vertical_active = [r for r in vertical_refs if getattr(r, "enabled", True)]
+    horizontal_active = [r for r in horizontal_refs if getattr(r, "enabled", True)]
+    if not vertical_active or not horizontal_active:
         raise GeometryError(
-            "Monte Carlo over the LLM ensemble needs at least one vertical and one "
-            "horizontal reference response."
+            "Monte Carlo over the LLM ensemble needs at least one enabled vertical and one "
+            "enabled horizontal reference response."
         )
 
     rng = np.random.default_rng(seed)
-    sv_pool = np.array([r.pixel_scale for r in vertical_refs if r.pixel_scale], dtype=float)
-    sh_pool = np.array([r.pixel_scale for r in horizontal_refs if r.pixel_scale], dtype=float)
+    sv_pool = np.array([r.pixel_scale for r in vertical_active if r.pixel_scale], dtype=float)
+    sh_pool = np.array([r.pixel_scale for r in horizontal_active if r.pixel_scale], dtype=float)
     if sv_pool.size == 0 or sh_pool.size == 0:
         raise GeometryError("No usable pixel scales in the ensemble.")
 
@@ -241,8 +249,8 @@ def simulate_from_ensemble(
     sh_pool, sh_out = reject_outliers(sh_pool, reject_sigma)
 
     notes = [
-        f"Resampled from a genuine ensemble of {len(vertical_refs)} vertical and "
-        f"{len(horizontal_refs)} horizontal LLM responses.",
+        f"Resampled from a genuine ensemble of {len(vertical_active)} vertical and "
+        f"{len(horizontal_active)} horizontal LLM responses.",
     ]
     if sv_out.size or sh_out.size:
         notes.append(

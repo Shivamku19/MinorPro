@@ -25,6 +25,7 @@ No dimension is ever assumed for an object the system cannot name.
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import dataclass, field
 
 logger = logging.getLogger(__name__)
@@ -90,6 +91,7 @@ class ReferenceObject:
     occluded: bool = False
     source: str = "manual"    # "llm" | "coco-prior" | "manual"
     warnings: list[str] = field(default_factory=list)
+    enabled: bool = True
 
     @property
     def pixel_extent(self) -> float:
@@ -428,3 +430,46 @@ def build_llm_ensemble(
         if progress is not None:
             progress((i + 1) / n, len(out))
     return out
+
+
+# --------------------------------------------------------------------------- #
+# Ensemble median selection & Paper §5.3 human-oversight criteria
+# --------------------------------------------------------------------------- #
+def select_median_reference(refs: list[ReferenceObject]) -> ReferenceObject | None:
+    """Return the ReferenceObject with the median pixel scale among enabled items.
+
+    Reproduces Paper §3.2.2 (p. 10): "the median value is adopted as a best
+    estimate of the target quantity" after excluding Mean +/- 3 SD outliers.
+    """
+    usable = [r for r in refs if getattr(r, "enabled", True) and r.pixel_scale is not None]
+    if not usable:
+        return None
+    if len(usable) >= 4:
+        import numpy as np
+
+        scales = np.array([float(r.pixel_scale) for r in usable], dtype=float)
+        mean, sd = float(scales.mean()), float(scales.std())
+        if sd > 0:
+            filtered = [r for r, s in zip(usable, scales) if abs(s - mean) <= 3.0 * sd]
+            if filtered:
+                usable = filtered
+    usable_sorted = sorted(usable, key=lambda r: float(r.pixel_scale or 0.0))
+    return usable_sorted[len(usable_sorted) // 2]
+
+
+_COUNT_OR_TEXT_RE = re.compile(
+    r"\b(?:storeys?|stories|floors?|spans?|count(?:ed|ing)?|road\s*marking|"
+    r"text|sign|letter|bus\s*stop|slow)\b",
+    re.IGNORECASE,
+)
+
+
+def reference_oversight_warnings(ref: ReferenceObject) -> list[str]:
+    """Flag Paper §5.3 criterion 3: counting or text identification in reasoning."""
+    blob = f"{ref.name} {ref.reasoning}"
+    if _COUNT_OR_TEXT_RE.search(blob):
+        return [
+            f"Human oversight recommended (Paper §5.3): '{ref.name}' involves counting or "
+            "text reading, which carries higher risk of misinterpretation."
+        ]
+    return []

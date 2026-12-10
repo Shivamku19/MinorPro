@@ -43,12 +43,16 @@ class ReportBundle:
     retrieval_query: str | None = None
     top_k: int | None = None
     retrieved: list[Any] = field(default_factory=list)
+    all_scores: Any | None = None
+    chunk_labels: list[str] = field(default_factory=list)
+    benchmark: list[Any] = field(default_factory=list)
     summary_markdown: str | None = None
     summary_engine: str | None = None
     summary_model: str | None = None
     reflection_applied: bool = False
     verification: Any | None = None
     evaluation: Any | None = None
+    multi_evaluation: list[Any] = field(default_factory=list)
 
     # Module C
     event_location: str | None = None
@@ -65,6 +69,7 @@ class ReportBundle:
     references: list[Any] = field(default_factory=list)
     geometry: Any | None = None
     monte_carlo: Any | None = None
+    oversight_flags: list[str] = field(default_factory=list)
 
     extra_limitations: list[str] = field(default_factory=list)
 
@@ -131,6 +136,42 @@ def volume_histogram_png(mc) -> bytes | None:
     ax.set_ylabel("Frequency")
     ax.grid(alpha=0.25, linewidth=0.5)
     ax.legend(fontsize=7.5)
+    return _figure_to_png(fig)
+
+
+def monte_carlo_panel_png(mc) -> bytes | None:
+    """2x2 Monte Carlo panel (H_s, W_s, H_d,ave, V_d) matching Paper Figs. 14–19."""
+    if mc is None or mc.debris_volume.samples.size == 0:
+        return None
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    dists = [
+        (mc.scar_height, "#d97706"),
+        (mc.scar_width, "#b45309"),
+        (mc.debris_height_avg, "#2563eb"),
+        (mc.debris_volume, "#7c3aed"),
+    ]
+    fig, axes = plt.subplots(2, 2, figsize=(8.2, 5.2))
+    for ax, (dist, color) in zip(axes.flat, dists):
+        if dist.samples.size == 0:
+            ax.set_visible(False)
+            continue
+        lo, hi = dist.ci(mc.ci_level)
+        med = dist.median
+        ax.hist(dist.samples, bins=45, color=color, alpha=0.72, edgecolor="none")
+        ax.axvline(med, color="#1b1b1b", linewidth=1.5, label=f"med {med:,.1f}")
+        ax.axvline(lo, color="#c62828", linestyle="--", linewidth=1.1,
+                   label=f"{int(mc.ci_level * 100)}% CI [{lo:,.1f}, {hi:,.1f}]")
+        ax.axvline(hi, color="#c62828", linestyle="--", linewidth=1.1)
+        ax.set_title(f"{dist.name} ({dist.unit})", fontsize=8.5)
+        ax.set_ylabel("Freq.", fontsize=7.5)
+        ax.tick_params(labelsize=7)
+        ax.grid(alpha=0.25, linewidth=0.5)
+        ax.legend(fontsize=6.2, loc="upper right")
+    fig.tight_layout()
     return _figure_to_png(fig)
 
 
@@ -344,6 +385,28 @@ def build_report(bundle: ReportBundle, out_path: str | Path) -> Path:
             ])
         s.append(_table(rows, st, [10 * mm, 14 * mm, 16 * mm, 11 * mm,
                                    content_width - 51 * mm]))
+        if bundle.all_scores is not None and len(bundle.all_scores) > 0:
+            labels = bundle.chunk_labels or [f"Chunk {i + 1}" for i in range(len(bundle.all_scores))]
+            sim_png = similarity_chart_png(bundle.all_scores, labels, bundle.top_k or 10)
+            if sim_png:
+                s.append(Spacer(1, 6))
+                s.append(Paragraph("Ranked cosine similarity across all witness chunks (Test Retriever):", st["small"]))
+                s.append(Image(io.BytesIO(sim_png), width=content_width, height=content_width * 0.35))
+        if bundle.benchmark:
+            s.append(Spacer(1, 6))
+            s.append(Paragraph("Retrieval method benchmark (Paper §5.1.2):", st["h2"]))
+            b_rows = [["Method", "Min", "Max", "Mean", "SD", "Spread", "Zero %"]]
+            for o in bundle.benchmark:
+                if getattr(o, "available", False) and getattr(o, "stats", None):
+                    st_d = o.stats
+                    b_rows.append([
+                        o.method, f"{st_d['min']:.3f}", f"{st_d['max']:.3f}",
+                        f"{st_d['mean']:.3f}", f"{st_d['std']:.3f}",
+                        f"{st_d['spread']:.3f}", f"{st_d['zero_fraction']:.0%}",
+                    ])
+                else:
+                    b_rows.append([o.method, "—", "—", "—", "—", "—", "unavailable"])
+            s.append(_table(b_rows, st))
     else:
         s.append(Paragraph("No witness report was analysed in this session.", st["body"]))
 
@@ -402,6 +465,23 @@ def build_report(bundle: ReportBundle, out_path: str | Path) -> Path:
             s.append(Paragraph(f"Judge model: {e.judge_model}. {e.judge_detail}", st["small"]))
         else:
             s.append(Paragraph(f"LLM-as-a-judge: {e.judge_detail}", st["small"]))
+
+    if bundle.multi_evaluation:
+        s.append(Spacer(1, 6))
+        s.append(Paragraph("Multi-run evaluation (mean ± SD, Paper §5.1.3):", st["h2"]))
+        first = bundle.multi_evaluation[0]
+        if first.nlp_metrics:
+            m_rows = [["Method"] + [m.name for m in first.nlp_metrics]]
+            for rep in bundle.multi_evaluation:
+                m_rows.append([rep.method_label] + [m.format_mean_sd(4) for m in rep.nlp_metrics])
+            s.append(_table(m_rows, st))
+        if any(rep.judge_available for rep in bundle.multi_evaluation):
+            s.append(Spacer(1, 4))
+            j_rows = [["Method"] + [m.name for m in first.judge_metrics]]
+            for rep in bundle.multi_evaluation:
+                if rep.judge_available:
+                    j_rows.append([rep.method_label] + [m.format_mean_sd(2) for m in rep.judge_metrics])
+            s.append(_table(j_rows, st))
 
     # ---------------- Rainfall ---------------- #
     s.append(PageBreak())
@@ -494,9 +574,9 @@ def build_report(bundle: ReportBundle, out_path: str | Path) -> Path:
             f"{mc.n_rejected_invalid:,} physically invalid samples rejected; "
             f"{mc.n_rejected_outlier:,} outliers beyond mean ± 3 SD removed.", st["small"]))
         s.append(Spacer(1, 4))
-        png = volume_histogram_png(mc)
+        png = monte_carlo_panel_png(mc) or volume_histogram_png(mc)
         if png:
-            s.append(Image(io.BytesIO(png), width=content_width, height=content_width * 0.40))
+            s.append(Image(io.BytesIO(png), width=content_width, height=content_width * 0.63))
             s.append(Spacer(1, 4))
         rows = [list(mc.summary_table()[0].keys())]
         for row in mc.summary_table():
@@ -504,6 +584,11 @@ def build_report(bundle: ReportBundle, out_path: str | Path) -> Path:
         s.append(_table(rows, st))
         for note in mc.notes:
             s.append(Paragraph("• " + note, st["bullet"]))
+
+    if bundle.oversight_flags:
+        s.append(heading("Human-oversight flags (Paper §5.3)"))
+        for flag in bundle.oversight_flags:
+            s.append(Paragraph("⚠ " + flag, st["bullet"]))
 
     # ---------------- Citations ---------------- #
     s.append(heading("Source citations"))

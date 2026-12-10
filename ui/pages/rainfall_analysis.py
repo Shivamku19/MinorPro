@@ -1,9 +1,8 @@
 """Step 3 · Rainfall around the event date."""
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime, time, timezone
 
-import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -14,13 +13,14 @@ from core.rainfall_analyzer import (
     build_date_window,
     extract_event_metadata,
     fetch_open_meteo,
+    find_peaks,
     geocode,
     load_rainfall_csv,
     summarise_rainfall,
 )
 from core.state import log_activity
-from ui.components import page_header, section, source, stats, styled_plot
-from ui.theme import BAD, DEBRIS
+from ui.components import label, page_header, section, source, stats, styled_plot, table
+from ui.theme import BAD, BODY, DEBRIS, PLOTLY_SEQUENCE, SCAR
 
 
 def _use(bundle, note: str) -> None:
@@ -81,19 +81,92 @@ def render() -> None:
         return
     section(3, "Result")
     source(bundle.source)
+    g = st.session_state.get("geocode")
+    if g is not None:
+        st.caption(
+            f"Geocoded ({g.provider}): {g.display_name} — "
+            f"lat {g.latitude:.6f}, lon {g.longitude:.6f}"
+        )
+
     s = bundle.series[0]
     peak = s.peak()
     totals = antecedent_totals(s, event_date)
     stats([
         (f"{totals.get('Event day', 0):.1f} mm", "on the day"),
         (f"{totals.get('3-day antecedent (to event day)', 0):.1f} mm", "last 3 days"),
+        (f"{totals.get('14-day antecedent (to event day)', 0):.1f} mm", "last 14 days"),
         (f"{peak[1]:.1f} mm" if peak else "—",
          f"wettest day, {peak[0].strftime('%d %b')}" if peak else "wettest day"),
     ])
-    fig = go.Figure(go.Bar(x=s.dates, y=s.values_mm, marker_color=DEBRIS))
-    fig.add_vline(x=pd.Timestamp(event_date).value // 10**6, line_dash="dot",
-                  line_color=BAD, annotation_text="landslide")
-    fig.update_layout(title="Daily rainfall", yaxis_title="mm")
-    styled_plot(fig, height=300)
+
+    event_ms = int(datetime.combine(event_date, time.min, tzinfo=timezone.utc).timestamp() * 1000)
+    fig = go.Figure(go.Bar(x=s.dates, y=s.values_mm, marker_color=DEBRIS, name=s.station))
+    fig.add_vline(x=event_ms, line_dash="dot", line_color=BAD, annotation_text="landslide")
+    fig.update_layout(title=f"Daily rainfall — {s.station} (Paper Fig. 10a)", yaxis_title="mm")
+    styled_plot(fig, height=280, key="rain_primary_bar")
+
+    if len(bundle.series) > 1:
+        fig_multi = go.Figure()
+        for idx, ser in enumerate(bundle.series):
+            color = PLOTLY_SEQUENCE[idx % len(PLOTLY_SEQUENCE)]
+            fig_multi.add_trace(
+                go.Scatter(
+                    x=ser.dates,
+                    y=ser.values_mm,
+                    mode="lines+markers",
+                    name=ser.station,
+                    line=dict(color=color, width=2),
+                    marker=dict(size=5),
+                )
+            )
+        fig_multi.add_vline(x=event_ms, line_dash="dot", line_color=BAD, annotation_text="landslide")
+        fig_multi.update_layout(
+            title=f"Multi-point rainfall comparison ({len(bundle.series)} series, Paper Fig. 10b)",
+            yaxis_title="mm",
+        )
+        styled_plot(fig_multi, height=320, key="rain_multi_series")
+
+    with st.expander("Antecedent totals, station summary & rainfall peaks"):
+        label("Antecedent rainfall totals (nearest series)")
+        table(
+            ["Window", "Total (mm)"],
+            [[k, f"{v:.1f}"] for k, v in totals.items()],
+            mono=(1,),
+        )
+
+        label("Retrieved series summary")
+        station_rows = []
+        for ser in bundle.series:
+            pk = ser.peak()
+            station_rows.append([
+                ser.station,
+                f"{ser.distance_km:.2f} km" if ser.distance_km is not None else "—",
+                f"{ser.total_mm:.1f}",
+                pk[0].strftime("%d %b %Y") if pk else "—",
+                f"{pk[1]:.1f}" if pk else "—",
+            ])
+        table(
+            ["Station / Grid cell", "Distance", "Window total (mm)", "Peak date", "Peak (mm)"],
+            station_rows,
+            mono=(1, 2, 4),
+        )
+
+        peaks = find_peaks(bundle, event_date, top_n=3)
+        if peaks:
+            label("Top daily peaks across all stations")
+            table(
+                ["Station", "Date", "Rainfall (mm)", "Days from event"],
+                [
+                    [
+                        p.station,
+                        p.date.strftime("%d %b %Y"),
+                        f"{p.value_mm:.1f}",
+                        f"{p.days_from_event:+d} d" if p.days_from_event is not None else "—",
+                    ]
+                    for p in peaks[:10]
+                ],
+                mono=(2, 3),
+            )
+
     for line in st.session_state.get("rainfall_findings") or []:
         st.caption(line)

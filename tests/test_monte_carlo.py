@@ -6,7 +6,11 @@ import pytest
 
 from core.geometry_calculator import GeometryError, compute_geometry
 from core.monte_carlo import reject_outliers, simulate_from_ensemble, simulate_parametric
-from core.reference_detection import ReferenceObject
+from core.reference_detection import (
+    ReferenceObject,
+    reference_oversight_warnings,
+    select_median_reference,
+)
 
 
 def make_ref(role, dim, low, high, bbox):
@@ -176,3 +180,62 @@ def test_summary_table_shape():
     rows = mc.summary_table()
     assert len(rows) == 6
     assert {"Quantity", "Unit", "Median", "Mean", "SD"} <= set(rows[0])
+
+
+def test_select_median_reference_picks_median_and_skips_disabled():
+    # Heights over 100 px -> pixel scales: 0.60, 0.62, 0.63, 0.64, and disabled 5.00
+    refs = [
+        make_ref("vertical", 60.0, 58.0, 62.0, (0, 0, 10, 100)),
+        make_ref("vertical", 64.0, 62.0, 66.0, (0, 0, 10, 100)),
+        make_ref("vertical", 62.0, 60.0, 64.0, (0, 0, 10, 100)),
+        make_ref("vertical", 63.0, 61.0, 65.0, (0, 0, 10, 100)),
+    ]
+    disabled_outlier = make_ref("vertical", 500.0, 490.0, 510.0, (0, 0, 10, 100))
+    disabled_outlier.enabled = False
+    chosen = select_median_reference([disabled_outlier] + refs)
+    assert chosen is not None
+    assert chosen.dimension_m in (62.0, 63.0)
+
+
+def test_ensemble_mode_ignores_disabled_references():
+    v1 = make_ref("vertical", 60.0, 60.0, 60.0, (0, 0, 10, 100))
+    v_bad = make_ref("vertical", 900.0, 900.0, 900.0, (0, 0, 10, 100))
+    v_bad.enabled = False
+    h1 = make_ref("horizontal", 28.0, 28.0, 28.0, (0, 0, 400, 10))
+    mc = simulate_from_ensemble(
+        [v1, v_bad], [h1],
+        scar_bbox=(0, 0, 400, 300), debris_bbox=(0, 150, 400, 320),
+        debris_area_px=10_000, n_samples=500, seed=1,
+    )
+    assert mc.s_v.median == pytest.approx(0.60)
+
+
+def test_reference_oversight_warnings_detects_counting_and_text():
+    building = ReferenceObject(
+        role="vertical", name="residential building", bbox=(0, 0, 10, 100),
+        dimension_m=63.0, dimension_low=60.0, dimension_high=66.0, confidence=9.0,
+        reasoning="Counted 21 storeys x 3.0 m",
+    )
+    marking = ReferenceObject(
+        role="horizontal", name="road marking text SLOW", bbox=(0, 0, 100, 10),
+        dimension_m=2.0, dimension_low=1.8, dimension_high=2.2, confidence=8.0,
+        reasoning="Text on road surface",
+    )
+    car = make_ref("horizontal", 4.5, 4.0, 5.0, (0, 0, 200, 10))
+    assert reference_oversight_warnings(building)
+    assert reference_oversight_warnings(marking)
+    assert not reference_oversight_warnings(car)
+
+
+def test_monte_carlo_tracks_hs_and_ws_outliers():
+    v = make_ref("vertical", 2.0, 1.8, 2.2, (0, 0, 10, 100))
+    h = make_ref("horizontal", 4.5, 4.0, 5.0, (0, 0, 200, 10))
+    mc = simulate_parametric(
+        vertical_ref=v, horizontal_ref=h,
+        scar_bbox=(0, 0, 400, 300), debris_bbox=(0, 150, 400, 320),
+        debris_area_px=5_000, n_samples=2_000, bbox_tolerance_px=6.0, seed=7,
+    )
+    assert hasattr(mc, "n_rejected_hs_outliers")
+    assert hasattr(mc, "n_rejected_ws_outliers")
+    assert mc.n_rejected_hs_outliers >= 0
+    assert mc.n_rejected_ws_outliers >= 0

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import tempfile
+from collections import Counter
 from pathlib import Path
 
 import pandas as pd
@@ -27,6 +28,8 @@ from core.reference_detection import (
     build_llm_ensemble,
     detect_coco_objects,
     propose_from_coco,
+    reference_oversight_warnings,
+    select_median_reference,
 )
 from core.state import log_activity, reset_module_b
 from core.yolo_segmentation import (
@@ -39,7 +42,7 @@ from core.yolo_segmentation import (
     segment_image,
 )
 from ui.components import empty, formula, label, page_header, section, source, stats, styled_plot
-from ui.theme import BODY, DEBRIS, TEXT
+from ui.theme import BODY, DEBRIS, SCAR, TEXT
 
 #: Photographs in which the fine-tuned model segments BOTH a scar and debris,
 #: which is what the geometry chain needs. They are listed first so the default
@@ -168,6 +171,30 @@ def _segmentation_section() -> None:
     if not seg.has_scar:
         st.warning("No scar found, so the scar height and the volume cannot be computed. "
                    "Try a lower threshold or a photo that shows the whole scar.")
+    if seg.has_debris and (seg.best_confidence(DEBRIS_CLASS) or 0.0) < 0.6:
+        st.warning(
+            "Human oversight recommended (Paper §5.3): YOLO debris mask confidence is below 0.60. "
+            "Inspect for over- or under-segmentation, edit instances, or run 'Remove speckle' above."
+        )
+
+
+def _plot_reference_frequencies(ensemble: dict) -> None:
+    """Plot identified reference-object frequency bar charts (Paper Figs. 14–19)."""
+    cols = st.columns(2)
+    for col, role, color in ((cols[0], "vertical", SCAR), (cols[1], "horizontal", DEBRIS)):
+        refs = [r for r in (ensemble.get(role) or []) if getattr(r, "enabled", True)]
+        if not refs:
+            continue
+        counts = Counter(r.name for r in refs)
+        names, freqs = zip(*counts.most_common())
+        fig = go.Figure(go.Bar(x=list(names), y=list(freqs), marker_color=color))
+        fig.update_layout(
+            title=f"{role.title()} reference objects ({len(refs)} active)",
+            yaxis_title="Count",
+            showlegend=False,
+        )
+        with col:
+            styled_plot(fig, height=240, key=f"ref_freq_{role}")
 
 
 def _llm_references(seg, client, settings) -> None:
@@ -188,17 +215,54 @@ def _llm_references(seg, client, settings) -> None:
             )
         bar.empty()
         st.session_state.llm_ensemble = ensemble
-        refs = [v[0] for v in ensemble.values() if v]
+        refs = [
+            m for m in (select_median_reference(v) for v in ensemble.values()) if m is not None
+        ]
         if refs:
             st.session_state.references = refs
+        st.session_state.geometry = None
+        st.session_state.monte_carlo = None
         log_activity(f"LLM ensemble: {len(ensemble.get('vertical', []))} vertical / "
                      f"{len(ensemble.get('horizontal', []))} horizontal responses")
 
-    for role, refs in (st.session_state.get("llm_ensemble") or {}).items():
-        label(f"{role.title()}: {len(refs)} of {int(n_runs)} runs returned an object")
-        if refs:
-            st.dataframe(pd.DataFrame([r.to_row() for r in refs]),
-                         use_container_width=True, hide_index=True, height=200)
+    ensemble = st.session_state.get("llm_ensemble") or {}
+    if not any(ensemble.values()):
+        return
+
+    _plot_reference_frequencies(ensemble)
+
+    st.caption("Inspect individual ensemble runs and untick outlier detections (Paper §5.2.1) before applying.")
+    updated_any = False
+    for role, refs in ensemble.items():
+        if not refs:
+            continue
+        active_n = sum(1 for r in refs if getattr(r, "enabled", True))
+        label(f"{role.title()}: {active_n} active of {len(refs)} returned ({int(n_runs)} requested)")
+        df = pd.DataFrame([
+            {"Use": getattr(r, "enabled", True), **r.to_row()} for r in refs
+        ])
+        edited = st.data_editor(
+            df,
+            use_container_width=True,
+            hide_index=True,
+            height=220,
+            key=f"ensemble_editor_{role}_{len(refs)}",
+            disabled=[c for c in df.columns if c != "Use"],
+        )
+        for r, (_, row) in zip(refs, edited.iterrows()):
+            if bool(row["Use"]) != getattr(r, "enabled", True):
+                r.enabled = bool(row["Use"])
+                updated_any = True
+    if st.button("Apply ensemble selection (median reference)") or updated_any:
+        chosen = [
+            m for m in (select_median_reference(v) for v in ensemble.values()) if m is not None
+        ]
+        if chosen:
+            st.session_state.references = chosen
+            st.session_state.geometry = None
+            st.session_state.monte_carlo = None
+            log_activity("Updated reference objects to median of active ensemble responses")
+            st.rerun()
 
 
 def _coco_references(seg, settings) -> None:
@@ -297,7 +361,7 @@ def _reference_section() -> None:
                      use_container_width=True, hide_index=True)
         for r in refs:
             source(r.source, f"{r.role}: {r.name}")
-            for w in r.warnings:
+            for w in r.warnings + reference_oversight_warnings(r):
                 st.warning(w)
         extra = [(f"{r.role}: {r.name}", r.bbox,
                   (237, 237, 237) if r.role == "vertical" else (224, 121, 107)) for r in refs]
@@ -360,6 +424,25 @@ def _geometry_section() -> None:
         st.warning(w)
 
 
+def _plot_distribution_hist(dist, ci_level: float, color: str, key: str) -> None:
+    """Plot one Monte Carlo distribution with median and CI markers."""
+    if dist.samples.size == 0:
+        empty(f"No valid samples for {dist.name}.")
+        return
+    lo, hi = dist.ci(ci_level)
+    fig = go.Figure(go.Histogram(x=dist.samples, nbinsx=60, marker_color=color, opacity=0.85))
+    fig.add_vline(x=dist.median, line_color=TEXT, line_width=1.5, annotation_text="median")
+    fig.add_vline(x=lo, line_dash="dot", line_color=BODY)
+    fig.add_vline(x=hi, line_dash="dot", line_color=BODY)
+    fig.update_layout(
+        title=f"{dist.name} (median {dist.median:,.1f} {dist.unit})",
+        xaxis_title=dist.unit,
+        yaxis_title="count",
+        showlegend=False,
+    )
+    styled_plot(fig, height=260, key=key)
+
+
 def _monte_carlo_section() -> None:
     geom = st.session_state.get("geometry")
     seg = st.session_state.get("segmentation")
@@ -369,7 +452,9 @@ def _monte_carlo_section() -> None:
 
     section(4, "Uncertainty", "Repeat the calculation many times to get a range.")
     ensemble = st.session_state.get("llm_ensemble") or {}
-    has_ensemble = bool(ensemble.get("vertical")) and bool(ensemble.get("horizontal"))
+    v_ens = [r for r in (ensemble.get("vertical") or []) if getattr(r, "enabled", True)]
+    h_ens = [r for r in (ensemble.get("horizontal") or []) if getattr(r, "enabled", True)]
+    has_ensemble = bool(v_ens) and bool(h_ens)
     modes = (["LLM ensemble (paper)"] if has_ensemble else []) + ["Monte Carlo"]
     mode = st.radio("Mode", modes, horizontal=True, label_visibility="collapsed")
     col_a, col_b = st.columns(2)
@@ -388,8 +473,7 @@ def _monte_carlo_section() -> None:
         try:
             with st.spinner("Sampling"):
                 if mode.startswith("LLM"):
-                    mc = simulate_from_ensemble(ensemble["vertical"], ensemble["horizontal"],
-                                                **common)
+                    mc = simulate_from_ensemble(v_ens, h_ens, **common)
                 else:
                     mc = simulate_parametric(
                         vertical_ref=next(r for r in refs if r.role == "vertical"),
@@ -410,16 +494,25 @@ def _monte_carlo_section() -> None:
         (f"{lo:,.0f} – {hi:,.0f} m³", f"{int(mc.ci_level * 100)}% interval"),
         (f"{mc.n_valid:,}", "valid samples"),
     ])
-    fig = go.Figure(go.Histogram(x=mc.debris_volume.samples, nbinsx=70,
-                                 marker_color=DEBRIS, opacity=0.85))
-    fig.add_vline(x=mc.debris_volume.median, line_color=TEXT, line_width=1.5,
-                  annotation_text="median")
-    fig.add_vline(x=lo, line_dash="dot", line_color=BODY)
-    fig.add_vline(x=hi, line_dash="dot", line_color=BODY)
-    fig.update_layout(title="Debris volume", xaxis_title="m³", yaxis_title="count",
-                      showlegend=False)
-    styled_plot(fig, height=320)
-    st.caption(f"{mc.n_rejected_invalid:,} invalid and {mc.n_rejected_outlier:,} outlier "
+
+    if mc.n_rejected_hs_outliers > 0 or mc.n_rejected_ws_outliers > 0:
+        st.warning(
+            f"Human oversight recommended (Paper §5.3): detected {mc.n_rejected_hs_outliers:,} "
+            f"scar-height and {mc.n_rejected_ws_outliers:,} scar-width outliers beyond Mean ± 3 SD."
+        )
+
+    row1 = st.columns(2)
+    with row1[0]:
+        _plot_distribution_hist(mc.scar_height, mc.ci_level, SCAR, "mc_hs")
+    with row1[1]:
+        _plot_distribution_hist(mc.scar_width, mc.ci_level, SCAR, "mc_ws")
+    row2 = st.columns(2)
+    with row2[0]:
+        _plot_distribution_hist(mc.debris_height_avg, mc.ci_level, DEBRIS, "mc_hd")
+    with row2[1]:
+        _plot_distribution_hist(mc.debris_volume, mc.ci_level, DEBRIS, "mc_vd")
+
+    st.caption(f"{mc.n_rejected_invalid:,} invalid and {mc.n_rejected_outlier:,} volume outlier "
                f"samples (beyond mean ± 3 SD) removed.")
     with st.expander("All quantities"):
         st.dataframe(pd.DataFrame(mc.summary_table()), use_container_width=True, hide_index=True)

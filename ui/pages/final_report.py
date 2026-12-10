@@ -7,9 +7,10 @@ from pathlib import Path
 import streamlit as st
 
 from config.settings import OUTPUTS_DIR, get_settings
+from core.reference_detection import reference_oversight_warnings
 from core.report_generator import ReportBundle, build_report
 from core.state import log_activity
-from core.yolo_segmentation import model_status, render_overlay
+from core.yolo_segmentation import DEBRIS_CLASS, model_status, render_overlay
 from ui.components import empty, page_header, section, stats
 
 
@@ -36,6 +37,24 @@ def _build_bundle() -> ReportBundle:
     summary = st.session_state.get("summary")
     seg = st.session_state.get("segmentation")
     embedder = st.session_state.get("embedder")
+    refs = st.session_state.get("references") or []
+    mc = st.session_state.get("monte_carlo")
+
+    oversight: list[str] = []
+    if seg is not None and seg.has_debris and (seg.best_confidence(DEBRIS_CLASS) or 0.0) < 0.6:
+        oversight.append(
+            "YOLO landslide debris mask confidence is below 0.60 — review for over/under-segmentation."
+        )
+    for r in refs:
+        oversight.extend(reference_oversight_warnings(r))
+    if mc is not None and (
+        getattr(mc, "n_rejected_hs_outliers", 0) > 0
+        or getattr(mc, "n_rejected_ws_outliers", 0) > 0
+    ):
+        oversight.append(
+            f"Scar dimension outliers detected beyond Mean ± 3 SD "
+            f"(H_s: {mc.n_rejected_hs_outliers}, W_s: {mc.n_rejected_ws_outliers})."
+        )
 
     bundle = ReportBundle(
         title="Landslide Investigation Report",
@@ -50,12 +69,16 @@ def _build_bundle() -> ReportBundle:
         retrieval_query=st.session_state.get("retrieval_query"),
         top_k=len(st.session_state.get("retrieved") or []) or None,
         retrieved=st.session_state.get("retrieved") or [],
+        all_scores=st.session_state.get("all_scores"),
+        chunk_labels=[f"W{c.witness_number}·p{c.page_number}" for c in chunks],
+        benchmark=st.session_state.get("benchmark") or [],
         summary_markdown=summary.markdown if summary else None,
         summary_engine=summary.engine if summary else None,
         summary_model=summary.model if summary else None,
         reflection_applied=bool(summary.reflection_applied) if summary else False,
         verification=st.session_state.get("verification"),
         evaluation=st.session_state.get("evaluation"),
+        multi_evaluation=st.session_state.get("multi_evaluation") or [],
         event_location=st.session_state.get("rain_location"),
         event_date=st.session_state.get("rain_date")
         or (summary.event_date if summary else None),
@@ -65,9 +88,10 @@ def _build_bundle() -> ReportBundle:
         image_path=st.session_state.get("image_path"),
         segmentation=seg,
         model_status_detail=model_status(settings).detail if seg else None,
-        references=st.session_state.get("references") or [],
+        references=refs,
         geometry=st.session_state.get("geometry"),
-        monte_carlo=st.session_state.get("monte_carlo"),
+        monte_carlo=mc,
+        oversight_flags=oversight,
     )
     if seg is not None:
         bundle.overlay_png = _overlay_png()

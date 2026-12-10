@@ -252,3 +252,48 @@ def test_evaluation_with_reference_computes_rouge(retriever):
 def test_build_embedder_always_returns_something():
     emb = build_embedder(get_settings())
     assert emb.info().dimension > 0
+
+
+def test_project_embeddings_2d_returns_valid_coordinates(retriever):
+    from core.retriever import project_embeddings_2d
+
+    proj = project_embeddings_2d(retriever, anchor_phrase="landslide failure features")
+    n = len(retriever.chunks)
+    assert len(proj.x) == n
+    assert len(proj.y) == n
+    assert len(proj.similarities) == n
+    assert len(proj.categories) == n
+    assert np.isfinite(proj.anchor_x) and np.isfinite(proj.anchor_y)
+
+
+def test_no_retrieval_baseline_uses_all_chunks(chunks):
+    from core.summarizer import generate_no_retrieval_baseline
+
+    base = generate_no_retrieval_baseline(chunks, client=None, query=DEFAULT_QUERY)
+    assert base.engine == "deterministic-no-retrieval"
+    assert len(base.evidence) == len(chunks)
+    assert base.claims
+
+
+def test_aggregate_evaluations_computes_mean_and_sd():
+    from core.evaluation import EvaluationReport, MetricResult, aggregate_evaluations
+
+    r1 = EvaluationReport(
+        rouge=[MetricResult("ROUGE-1 F1", 0.40, True), MetricResult("ROUGE-2 F1", 0.10, True)],
+        bertscore=MetricResult("BERTScore F1", 0.80, True),
+        judge_scores={"Chronological accuracy and consistency": 4, "Clarity and readability": 5},
+        judge_available=True,
+    )
+    r2 = EvaluationReport(
+        rouge=[MetricResult("ROUGE-1 F1", 0.50, True), MetricResult("ROUGE-2 F1", 0.20, True)],
+        bertscore=MetricResult("BERTScore F1", 0.84, True),
+        judge_scores={"Chronological accuracy and consistency": 5, "Clarity and readability": 5},
+        judge_available=True,
+    )
+    agg = aggregate_evaluations([r1, r2], "RAG")
+    assert agg.n_runs == 2
+    assert agg.nlp_metrics[0].mean == pytest.approx(0.45)
+    assert agg.nlp_metrics[0].std > 0
+    assert "±" in agg.nlp_metrics[0].format_mean_sd(2)
+    assert agg.judge_available
+    assert agg.judge_metrics[0].mean == pytest.approx(4.5)
