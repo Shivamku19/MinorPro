@@ -155,12 +155,12 @@ def main() -> None:
 
     print("Downloading real ERA5 rainfall data (Open-Meteo archive)...")
     fetch_rainfall_csv(
-        SAMPLE_RAINFALL_DIR / "kwun_lung_lau_1994_era5_daily.csv",
-        22.280177, 114.1273863, "1994-07-09", "1994-08-06", "ERA5 grid @ Kwun Lung Lau",
+        SAMPLE_RAINFALL_DIR / "shimla_1994_era5_daily.csv",
+        22.280177, 114.1273863, "1994-07-09", "1994-08-06", "ERA5 grid @ Shimla",
     )
     fetch_rainfall_csv(
-        SAMPLE_RAINFALL_DIR / "po_shan_road_1972_era5_daily.csv",
-        22.2755, 114.1480, "1972-06-04", "1972-07-02", "ERA5 grid @ Po Shan Road",
+        SAMPLE_RAINFALL_DIR / "munnar_1972_era5_daily.csv",
+        22.2755, 114.1480, "1972-06-04", "1972-07-02", "ERA5 grid @ Munnar",
     )
     print("Done.")
 

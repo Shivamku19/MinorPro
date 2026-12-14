@@ -120,7 +120,7 @@ def module_b() -> tuple[object, object]:
 
 def module_c() -> None:
     print("Module C — rainfall time series")
-    csv = SAMPLES / "sample_rainfall_data" / "kwun_lung_lau_1994_era5_daily.csv"
+    csv = SAMPLES / "sample_rainfall_data" / "shimla_1994_era5_daily.csv"
     bundle = load_rainfall_csv(csv, source_label="cached Open-Meteo ERA5 sample")
     event = date(1994, 7, 23)
     for line in summarise_rainfall(bundle, event):
