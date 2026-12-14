@@ -309,12 +309,12 @@ def _render_embedding_map(chunks) -> None:
 
 
 def _select_reference_summary(doc) -> str | None:
-    """Choose a reference summary without hardcoding Kwun Lung Lau for unrelated files."""
-    kwun_ref = SAMPLE_REPORTS_DIR / "KwunLungLau_1994_REFERENCE_SUMMARY.txt"
-    is_kwun = bool(doc and "kwunlunglau" in doc.filename.lower())
+    """Choose a reference summary without hardcoding the bundled reference for unrelated files."""
+    kwun_ref = SAMPLE_REPORTS_DIR / "Shimla_1994_REFERENCE_SUMMARY.txt"
+    is_kwun = bool(doc and "shimla_1994" in doc.filename.lower())
     options = ["None (reference-free LLM judge only)", "Paste / upload custom reference"]
     if kwun_ref.exists():
-        options.insert(0 if is_kwun else 1, "Bundled Kwun Lung Lau reference")
+        options.insert(0 if is_kwun else 1, "Bundled Shimla 1994 reference")
 
     choice = st.radio(
         "Reference summary",
@@ -322,9 +322,9 @@ def _select_reference_summary(doc) -> str | None:
         horizontal=True,
         key=f"eval_ref_choice_{doc.filename if doc else 'none'}",
     )
-    if choice == "Bundled Kwun Lung Lau reference" and kwun_ref.exists():
+    if choice == "Bundled Shimla 1994 reference" and kwun_ref.exists():
         if not is_kwun:
-            st.warning("Loaded report is not Kwun Lung Lau — ROUGE/BERTScore against this reference will not be meaningful.")
+            st.warning("Loaded report is not the 1994 Shimla demo report — ROUGE/BERTScore against this reference will not be meaningful.")
         return kwun_ref.read_text(encoding="utf-8")
     if choice == "Paste / upload custom reference":
         up_ref = st.file_uploader("Upload reference summary (.txt / .md)", type=["txt", "md"], key="eval_ref_file")

@@ -48,7 +48,7 @@ def _write(name: str, data: bytes | None) -> None:
 
 def module_a() -> None:
     print("Module A — retrieval similarity curve")
-    doc = parse_any(SAMPLES / "sample_witness_reports" / "KwunLungLau_1994_WitnessReport_DEMO.pdf")
+    doc = parse_any(SAMPLES / "sample_witness_reports" / "Shimla_1994_WitnessReport_DEMO.pdf")
     chunks, engine, _ = build_chunks(doc, LLMClient(), prefer_llm=True)
     print(f"  {doc.page_count} pages, {len(chunks)} chunks via the {engine} splitter")
 
@@ -65,7 +65,7 @@ def module_a() -> None:
 def module_b() -> tuple[object, object]:
     print("Module B — segmentation overlay, geometry and Monte Carlo")
     settings = get_settings()
-    image = SAMPLES / "sample_landslide_images" / "Big_Landslied_in_Dharan_Nepal.jpg"
+    image = SAMPLES / "sample_landslide_images" / "Joshimath_Slope_Landslide.jpg"
     seg = segment_image(str(image), conf=settings.yolo_conf)
     print(f"  {len(seg.detections)} instance(s): "
           + ", ".join(f"{d.class_name} {d.confidence:.2f}" for d in seg.detections))

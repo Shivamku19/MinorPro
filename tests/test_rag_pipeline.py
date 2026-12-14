@@ -14,7 +14,7 @@ from core.source_attribution import lexical_support, verify_summary
 from core.summarizer import DEFAULT_QUERY, summarise_deterministic
 from core.vector_store import VectorStore
 
-SAMPLE = SAMPLE_REPORTS_DIR / "KwunLungLau_1994_WitnessReport_DEMO.pdf"
+SAMPLE = SAMPLE_REPORTS_DIR / "Shimla_1994_WitnessReport_DEMO.pdf"
 
 pytestmark = pytest.mark.skipif(
     not SAMPLE.exists(), reason="run `python scripts/make_sample_data.py` first"
@@ -243,7 +243,7 @@ def test_evaluation_without_reference_reports_not_computed(retriever):
 
 def test_evaluation_with_reference_computes_rouge(retriever):
     s = summarise_deterministic(retriever.retrieve(DEFAULT_QUERY, top_k=8))
-    ref = (SAMPLE_REPORTS_DIR / "KwunLungLau_1994_REFERENCE_SUMMARY.txt").read_text()
+    ref = (SAMPLE_REPORTS_DIR / "Shimla_1994_REFERENCE_SUMMARY.txt").read_text()
     report = evaluate_summary(s.markdown, reference=ref, client=None, enable_bertscore=False)
     assert report.reference_used
     assert all(m.available and 0.0 <= m.value <= 1.0 for m in report.rouge)

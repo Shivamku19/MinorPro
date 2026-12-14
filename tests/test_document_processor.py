@@ -15,8 +15,8 @@ from core.semantic_chunker import (
     split_sentences,
 )
 
-SAMPLE = SAMPLE_REPORTS_DIR / "KwunLungLau_1994_WitnessReport_DEMO.pdf"
-SCANNED = SAMPLE_REPORTS_DIR / "KwunLungLau_1994_SCANNED_for_OCR_DEMO.pdf"
+SAMPLE = SAMPLE_REPORTS_DIR / "Shimla_1994_WitnessReport_DEMO.pdf"
+SCANNED = SAMPLE_REPORTS_DIR / "Shimla_1994_SCANNED_for_OCR_DEMO.pdf"
 
 pytestmark = pytest.mark.skipif(
     not SAMPLE.exists(), reason="run `python scripts/make_sample_data.py` first"

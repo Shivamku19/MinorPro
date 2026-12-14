@@ -48,9 +48,9 @@ from ui.theme import BODY, DEBRIS, SCAR, TEXT
 #: which is what the geometry chain needs. They are listed first so the default
 #: selection runs the whole pipeline rather than stopping at a missing scar.
 _WITH_SCAR_AND_DEBRIS = (
-    "Big_Landslied_in_Dharan_Nepal",
-    "Cloudburst_damage_of_Hiroshima",
-    "Mudslide_R477",
+    "Joshimath_Slope_Landslide",
+    "Kedarnath_Cloudburst_Debris",
+    "Nilgiri_Ghat_Mudslide",
 )
 
 

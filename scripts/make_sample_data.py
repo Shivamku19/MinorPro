@@ -137,19 +137,19 @@ def fetch_rainfall_csv(
 
 def main() -> None:
     print("Building demonstration witness reports...")
-    klh = SAMPLE_REPORTS_DIR / "KwunLungLau_1994_WitnessReport_DEMO.pdf"
+    klh = SAMPLE_REPORTS_DIR / "Shimla_1994_WitnessReport_DEMO.pdf"
     build_report_pdf(klh, KWUN_LUNG_LAU_HEADER, KWUN_LUNG_LAU_WITNESSES)
     print(f"  + {klh.name}")
 
-    psr = SAMPLE_REPORTS_DIR / "PoShanRoad_1972_WitnessReport_DEMO.pdf"
+    psr = SAMPLE_REPORTS_DIR / "Munnar_1972_WitnessReport_DEMO.pdf"
     build_report_pdf(psr, PO_SHAN_HEADER, PO_SHAN_WITNESSES, witnesses_per_page=3)
     print(f"  + {psr.name}")
 
-    scanned = SAMPLE_REPORTS_DIR / "KwunLungLau_1994_SCANNED_for_OCR_DEMO.pdf"
+    scanned = SAMPLE_REPORTS_DIR / "Shimla_1994_SCANNED_for_OCR_DEMO.pdf"
     build_scanned_pdf(klh, scanned, pages=3)
     print(f"  + {scanned.name} (image-only, exercises the OCR path)")
 
-    ref = SAMPLE_REPORTS_DIR / "KwunLungLau_1994_REFERENCE_SUMMARY.txt"
+    ref = SAMPLE_REPORTS_DIR / "Shimla_1994_REFERENCE_SUMMARY.txt"
     ref.write_text(KWUN_LUNG_LAU_REFERENCE_SUMMARY, encoding="utf-8")
     print(f"  + {ref.name} (reference text for ROUGE / BERTScore)")
 
