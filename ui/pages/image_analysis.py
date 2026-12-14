@@ -289,9 +289,18 @@ def _coco_references(seg, settings) -> None:
             st.rerun()
 
 
+# Default (nominal, low, high, (x1_frac, y1_frac, x2_frac, y2_frac)) for Custom
+# manual references so vertical and horizontal inputs start distinct.
+_MANUAL_DEFAULTS: dict[str, tuple[float, float, float, tuple[float, float, float, float]]] = {
+    "vertical": (1.70, 1.60, 1.80, (0.10, 0.55, 0.18, 0.75)),
+    "horizontal": (4.50, 4.00, 5.00, (0.25, 0.65, 0.55, 0.73)),
+}
+
+
 def _manual_references(seg) -> None:
     st.caption("The lower and upper bounds become the Monte Carlo range.")
     for role, priors in (("vertical", VERTICAL_PRIORS), ("horizontal", HORIZONTAL_PRIORS)):
+        def_nom, def_lo, def_hi, (fx1, fy1, fx2, fy2) = _MANUAL_DEFAULTS[role]
         with st.expander(f"{role.title()} object", expanded=(role == "vertical")):
             library = {**MANUAL_LIBRARY, **{f"{k} ({role})": v for k, v in priors.items()}}
             pick = st.selectbox("Known object", ["Custom"] + list(library), key=f"lib_{role}")
@@ -299,7 +308,7 @@ def _manual_references(seg) -> None:
                 nom, lo, hi, note = library[pick]
                 default_name = pick
             else:
-                nom, lo, hi, note = 1.70, 1.60, 1.80, ""
+                nom, lo, hi, note = def_nom, def_lo, def_hi, ""
                 default_name = ""
             name = st.text_input("Name", default_name, key=f"name_{role}")
             c1, c2, c3 = st.columns(3)
@@ -308,12 +317,14 @@ def _manual_references(seg) -> None:
             low = c2.number_input("Lower (m)", 0.01, 500.0, float(lo), 0.05, key=f"low_{role}")
             high = c3.number_input("Upper (m)", 0.01, 500.0, float(hi), 0.05, key=f"high_{role}")
             b1, b2, b3, b4 = st.columns(4)
-            x1 = b1.number_input("x1 (px)", 0.0, float(seg.image_width), 0.0, key=f"x1_{role}")
-            y1 = b2.number_input("y1 (px)", 0.0, float(seg.image_height), 0.0, key=f"y1_{role}")
+            x1 = b1.number_input("x1 (px)", 0.0, float(seg.image_width),
+                                 round(float(seg.image_width) * fx1, 1), key=f"x1_{role}")
+            y1 = b2.number_input("y1 (px)", 0.0, float(seg.image_height),
+                                 round(float(seg.image_height) * fy1, 1), key=f"y1_{role}")
             x2 = b3.number_input("x2 (px)", 0.0, float(seg.image_width),
-                                 float(seg.image_width) * 0.2, key=f"x2_{role}")
+                                 round(float(seg.image_width) * fx2, 1), key=f"x2_{role}")
             y2 = b4.number_input("y2 (px)", 0.0, float(seg.image_height),
-                                 float(seg.image_height) * 0.2, key=f"y2_{role}")
+                                 round(float(seg.image_height) * fy2, 1), key=f"y2_{role}")
             if st.button(f"Set {role} object", key=f"set_{role}"):
                 if not name.strip():
                     st.error("Name the object. No size is assumed for an unnamed object.")
