@@ -41,6 +41,7 @@ DEFAULTS: dict[str, Any] = {
     "images_processed": 0,
     "activity": [],
     "last_report_path": None,
+    "theme_mode": "night",
 }
 
 

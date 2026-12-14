@@ -42,7 +42,7 @@ from core.yolo_segmentation import (
     segment_image,
 )
 from ui.components import empty, formula, label, page_header, section, source, stats, styled_plot
-from ui.theme import BODY, DEBRIS, SCAR, TEXT
+from ui.theme import DEBRIS, SCAR, tokens
 
 #: Photographs in which the fine-tuned model segments BOTH a scar and debris,
 #: which is what the geometry chain needs. They are listed first so the default
@@ -440,11 +440,12 @@ def _plot_distribution_hist(dist, ci_level: float, color: str, key: str) -> None
     if dist.samples.size == 0:
         empty(f"No valid samples for {dist.name}.")
         return
+    t = tokens()
     lo, hi = dist.ci(ci_level)
     fig = go.Figure(go.Histogram(x=dist.samples, nbinsx=60, marker_color=color, opacity=0.85))
-    fig.add_vline(x=dist.median, line_color=TEXT, line_width=1.5, annotation_text="median")
-    fig.add_vline(x=lo, line_dash="dot", line_color=BODY)
-    fig.add_vline(x=hi, line_dash="dot", line_color=BODY)
+    fig.add_vline(x=dist.median, line_color=t["TEXT"], line_width=1.5, annotation_text="median")
+    fig.add_vline(x=lo, line_dash="dot", line_color=t["BODY"])
+    fig.add_vline(x=hi, line_dash="dot", line_color=t["BODY"])
     fig.update_layout(
         title=f"{dist.name} (median {dist.median:,.1f} {dist.unit})",
         xaxis_title=dist.unit,

@@ -31,7 +31,7 @@ from core.summarizer import (
     generate_summary,
 )
 from ui.components import empty, label, page_header, section, source, stats, styled_plot, table
-from ui.theme import BAD, BODY, DEBRIS, MUTED, SCAR, TEXT
+from ui.theme import BAD, BODY, DEBRIS, MUTED, SCAR, tokens
 
 QUESTIONS = [
     DEFAULT_QUERY,
@@ -260,6 +260,7 @@ def _render_embedding_map(chunks) -> None:
             empty("Visualise how witness statements cluster semantically around the reference phrase.")
             return
 
+        t = tokens()
         fig = go.Figure()
         categories = sorted(set(proj.categories))
         symbols = ["circle", "triangle-up", "triangle-down", "square", "diamond",
@@ -277,7 +278,7 @@ def _render_embedding_map(chunks) -> None:
                         size=10,
                         color=[proj.similarities[j] for j in idxs],
                         coloraxis="coloraxis",
-                        line=dict(width=1, color=TEXT),
+                        line=dict(width=1, color=t["TEXT"]),
                     ),
                     text=[f"{proj.labels[j]}<br>Sim: {proj.similarities[j]:.3f}<br>{proj.snippets[j]}"
                           for j in idxs],
@@ -292,7 +293,7 @@ def _render_embedding_map(chunks) -> None:
                 name=f'"{proj.anchor_phrase}"',
                 text=[f'"{proj.anchor_phrase}"'],
                 textposition="top center",
-                marker=dict(symbol="star", size=16, color=BAD, line=dict(width=1, color=TEXT)),
+                marker=dict(symbol="star", size=16, color=BAD, line=dict(width=1, color=t["TEXT"])),
             )
         )
         fig.update_layout(

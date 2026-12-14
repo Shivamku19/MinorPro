@@ -111,7 +111,7 @@ def render() -> None:
     section(1, "What goes in")
     for name, ok in checks:
         st.markdown(f"{'✓' if ok else '○'}&nbsp;&nbsp;{name}" if ok
-                    else f"<span style='color:#6e6e6e'>○&nbsp;&nbsp;{name}</span>",
+                    else f"<span style='color:var(--muted)'>○&nbsp;&nbsp;{name}</span>",
                     unsafe_allow_html=True)
     if not any(ok for _, ok in checks):
         empty("Run at least one step first.")

@@ -60,10 +60,23 @@ nav.PAGES.update({
 
 
 def main() -> None:
-    theme.inject()
     init_state()
-    st.logo(str(ROOT_DIR / "assets" / "logo.svg"), size="large")
-    st.navigation(list(nav.PAGES.values()), position="top").run()
+    theme.inject()
+    logo_name = "logo_light.svg" if theme.is_day() else "logo.svg"
+    st.logo(str(ROOT_DIR / "assets" / logo_name), size="large")
+    page = st.navigation(list(nav.PAGES.values()), position="top")
+    _, toggle_col = st.columns([0.84, 0.16])
+    with toggle_col:
+        btn_label = "☀ Day" if not theme.is_day() else "☾ Night"
+        if st.button(
+            btn_label,
+            key="theme_toggle",
+            use_container_width=True,
+            help="Switch between Night and Day mode",
+        ):
+            st.session_state.theme_mode = "day" if not theme.is_day() else "night"
+            st.rerun()
+    page.run()
 
 
 if __name__ == "__main__":
