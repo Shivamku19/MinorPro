@@ -40,7 +40,7 @@ def render() -> None:
     meta = st.session_state.get("event_meta")
     col_a, col_b = st.columns([2, 1])
     location = col_a.text_input(
-        "Location", meta.location if meta and meta.location else "Kwun Lung Lau, Hong Kong")
+        "Location", meta.location if meta and meta.location else "Shimla, Himachal Pradesh, India")
     event_date = col_b.date_input(
         "Date", meta.event_date if meta and meta.event_date else date(1994, 7, 23),
         min_value=date(1940, 1, 1), max_value=date.today())
