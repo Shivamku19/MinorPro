@@ -1,13 +1,3 @@
----
-title: Urban Landslide Investigation AI
-emoji: 🏔️
-colorFrom: gray
-colorTo: yellow
-sdk: docker
-app_port: 7860
-pinned: false
----
-
 # Urban Landslide Investigation AI
 
 An end-to-end, runnable reproduction of
@@ -245,30 +235,17 @@ Run the tests:
 ## 10. Deployment
 
 The repository includes `requirements.txt`, `packages.txt` (apt packages for
-Tesseract/Poppler), `.streamlit/config.toml`, and the Hugging Face Spaces YAML
-header at the top of this `README.md`.
+Tesseract/Poppler), and `.streamlit/config.toml` for deploying as a Streamlit
+application:
 
-To deploy on **Hugging Face Spaces** (`models/` is ~13 MB so it fits
-comfortably):
-
-1. Create a Space → SDK **Docker** → hardware *CPU basic* (the native
-   `streamlit` SDK is deprecated on Hugging Face Spaces).
-2. Ensure `models/*.pt` files are tracked with **Git LFS** (`git lfs track "*.pt"`
-   and `git lfs migrate import --include="*.pt"` if already committed), because
-   Hugging Face Hub rejects non-LFS `.pt` binaries.
-3. Add a `Dockerfile` that installs system packages (`tesseract-ocr`,
-   `tesseract-ocr-eng`, `poppler-utils`, `libgl1`), installs Python dependencies
-   from `requirements.txt` (with CPU PyTorch), grants UID `1000` write access to
-   `outputs/` and `$HOME`, and launches Streamlit on port `7860` with XSRF/CORS
-   disabled for the HF iframe:
-   `streamlit run app.py --server.port=7860 --server.address=0.0.0.0 --server.enableXsrfProtection=false --server.enableCORS=false`
-4. Push this `landslide-investigation-ai/` folder to the Space's git remote.
-5. Add `OPENAI_API_KEY` under *Settings → Variables and secrets* if you want
-   API Mode. Leave it unset for Local Mode.
-
-**Streamlit Community Cloud** uses `app.py`, `requirements.txt`, and
-`packages.txt` directly; note that its default container is memory-limited, so
-keep `ENABLE_BERTSCORE=false` there unless you have the headroom.
+* **Streamlit Community Cloud:** Connect the repository and point it at `app.py`
+  (`requirements.txt` and `packages.txt` are installed automatically). Add
+  `OPENAI_API_KEY` under *App settings → Secrets* if you want API Mode, or leave
+  it unset for Local Mode. Note that its default container is memory-limited, so
+  keep `ENABLE_BERTSCORE=false` there unless you have the headroom.
+* **Docker / self-hosted:** Install the system packages listed in `packages.txt`
+  (`tesseract-ocr`, `tesseract-ocr-eng`, `poppler-utils`, `libgl1`), install
+  `requirements.txt`, and run `streamlit run app.py`.
 
 ---
 
