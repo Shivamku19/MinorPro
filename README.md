@@ -1,3 +1,13 @@
+---
+title: Urban Landslide Investigation AI
+emoji: 🏔️
+colorFrom: gray
+colorTo: yellow
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # Urban Landslide Investigation AI
 
 An end-to-end, runnable reproduction of
@@ -234,22 +244,31 @@ Run the tests:
 
 ## 10. Deployment
 
-The repository is **deployment-ready** — `requirements.txt`, `packages.txt`
-(apt packages for Tesseract/Poppler) and `.streamlit/config.toml` are all in
-place — but it is **not currently deployed to a public URL**.
+The repository includes `requirements.txt`, `packages.txt` (apt packages for
+Tesseract/Poppler), `.streamlit/config.toml`, and the Hugging Face Spaces YAML
+header at the top of this `README.md`.
 
-To deploy on **Hugging Face Spaces** (recommended; `models/` is ~13 MB so it
-fits comfortably):
+To deploy on **Hugging Face Spaces** (`models/` is ~13 MB so it fits
+comfortably):
 
-1. Create a Space → SDK **Streamlit** → hardware *CPU basic*.
-2. Push this folder to the Space's git remote.
-3. Add `OPENAI_API_KEY` under *Settings → Variables and secrets* if you want
+1. Create a Space → SDK **Docker** → hardware *CPU basic* (the native
+   `streamlit` SDK is deprecated on Hugging Face Spaces).
+2. Ensure `models/*.pt` files are tracked with **Git LFS** (`git lfs track "*.pt"`
+   and `git lfs migrate import --include="*.pt"` if already committed), because
+   Hugging Face Hub rejects non-LFS `.pt` binaries.
+3. Add a `Dockerfile` that installs system packages (`tesseract-ocr`,
+   `tesseract-ocr-eng`, `poppler-utils`, `libgl1`), installs Python dependencies
+   from `requirements.txt` (with CPU PyTorch), grants UID `1000` write access to
+   `outputs/` and `$HOME`, and launches Streamlit on port `7860` with XSRF/CORS
+   disabled for the HF iframe:
+   `streamlit run app.py --server.port=7860 --server.address=0.0.0.0 --server.enableXsrfProtection=false --server.enableCORS=false`
+4. Push this `landslide-investigation-ai/` folder to the Space's git remote.
+5. Add `OPENAI_API_KEY` under *Settings → Variables and secrets* if you want
    API Mode. Leave it unset for Local Mode.
-4. `packages.txt` installs Tesseract and Poppler automatically.
 
-**Streamlit Community Cloud** works the same way (point it at `app.py`);
-note that its default container is memory-limited, so keep
-`ENABLE_BERTSCORE=false` there unless you have the headroom.
+**Streamlit Community Cloud** uses `app.py`, `requirements.txt`, and
+`packages.txt` directly; note that its default container is memory-limited, so
+keep `ENABLE_BERTSCORE=false` there unless you have the headroom.
 
 ---
 
