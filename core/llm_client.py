@@ -139,7 +139,14 @@ class LLMClient:
                 kwargs["max_tokens"] = max_tokens
             if json_mode:
                 kwargs["response_format"] = {"type": "json_object"}
-            resp = client.chat.completions.create(**kwargs)
+            try:
+                resp = client.chat.completions.create(**kwargs)
+            except Exception as exc:
+                if json_mode and "response_format" in str(exc).lower():
+                    kwargs.pop("response_format", None)
+                    resp = client.chat.completions.create(**kwargs)
+                else:
+                    raise
             usage = getattr(resp, "usage", None)
             return LLMResponse(
                 text=resp.choices[0].message.content or "",
@@ -202,9 +209,9 @@ class LLMClient:
         temp = self.settings.ensemble_temperature if temperature is None else temperature
         try:
             client = self._get_client()
-            resp = client.chat.completions.create(
-                model=mdl,
-                messages=[
+            kwargs: dict[str, Any] = {
+                "model": mdl,
+                "messages": [
                     {"role": "system", "content": system},
                     {
                         "role": "user",
@@ -217,9 +224,17 @@ class LLMClient:
                         ],
                     },
                 ],
-                temperature=temp,
-                response_format={"type": "json_object"},
-            )
+                "temperature": temp,
+                "response_format": {"type": "json_object"},
+            }
+            try:
+                resp = client.chat.completions.create(**kwargs)
+            except Exception as exc:
+                if "response_format" in str(exc).lower():
+                    kwargs.pop("response_format", None)
+                    resp = client.chat.completions.create(**kwargs)
+                else:
+                    raise
             text = resp.choices[0].message.content or ""
             return _extract_json(text), LLMResponse(text=text, model=mdl, ok=True)
         except Exception as exc:  # noqa: BLE001

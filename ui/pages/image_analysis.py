@@ -202,11 +202,13 @@ def _llm_references(seg, client, settings) -> None:
     if not client.available:
         st.info("Needs a vision-capable LLM. Set OPENAI_API_KEY, or use another method.")
         return
+    st.caption(f"Model: `{settings.vision_model}` · Endpoint: `{settings.openai_base_url}`")
     n_runs = st.number_input("Runs (the paper uses 30)", 1, 50, settings.llm_ensemble_size)
     st.caption(f"Up to {int(n_runs) * 6} vision API calls.")
     if st.button("Run", type="primary", key="run_llm_refs"):
         bar = st.progress(0.0)
         ensemble = {}
+        client._last_error = None
         for axis_i, role in enumerate(("vertical", "horizontal")):
             def cb(frac, ok, role=role, axis_i=axis_i):
                 bar.progress((axis_i + frac) / 2, text=f"{role}: {ok} responses")
@@ -216,19 +218,37 @@ def _llm_references(seg, client, settings) -> None:
             )
         bar.empty()
         st.session_state.llm_ensemble = ensemble
+        st.session_state["llm_ensemble_error"] = client.last_error
         refs = [
             m for m in (select_median_reference(v) for v in ensemble.values()) if m is not None
         ]
         if refs:
-            st.session_state.references = refs
+            found_roles = {r.role for r in refs}
+            kept = [r for r in (st.session_state.references or []) if r.role not in found_roles]
+            st.session_state.references = kept + refs
         st.session_state.geometry = None
         st.session_state.monte_carlo = None
         log_activity(f"LLM ensemble: {len(ensemble.get('vertical', []))} vertical / "
                      f"{len(ensemble.get('horizontal', []))} horizontal responses")
 
+    err = st.session_state.get("llm_ensemble_error")
     ensemble = st.session_state.get("llm_ensemble") or {}
+    if err and not any(ensemble.values()):
+        st.error(f"Vision LLM call failed: {err}")
+        return
+    if "llm_ensemble" in st.session_state and st.session_state.llm_ensemble and not any(ensemble.values()):
+        st.warning("The vision model did not identify a clear reference object in this image. "
+                   "Try another photograph, or set the scale using Manual / Object detector.")
+        return
     if not any(ensemble.values()):
         return
+
+    missing_axes = [role for role in ("vertical", "horizontal") if not ensemble.get(role)]
+    if missing_axes:
+        st.warning(
+            f"No {', '.join(missing_axes)} reference object was found by the vision model. "
+            "You can set that axis separately in Manual mode or try more runs."
+        )
 
     _plot_reference_frequencies(ensemble)
 

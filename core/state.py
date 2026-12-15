@@ -79,3 +79,4 @@ def reset_module_b() -> None:
         for prefix in ("lib", "name", "dim", "low", "high", "x1", "y1", "x2", "y2"):
             st.session_state.pop(f"{prefix}_{role}", None)
     st.session_state.pop("_last_plotly_box", None)
+    st.session_state.pop("llm_ensemble_error", None)
