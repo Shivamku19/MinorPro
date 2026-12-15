@@ -239,3 +239,30 @@ def test_monte_carlo_tracks_hs_and_ws_outliers():
     assert hasattr(mc, "n_rejected_ws_outliers")
     assert mc.n_rejected_hs_outliers >= 0
     assert mc.n_rejected_ws_outliers >= 0
+
+
+def test_manual_library_for_separates_vertical_and_horizontal():
+    from core.reference_detection import (
+        MANUAL_HORIZONTAL_LIBRARY,
+        MANUAL_VERTICAL_LIBRARY,
+        manual_library_for,
+    )
+
+    v_lib = manual_library_for("vertical")
+    h_lib = manual_library_for("horizontal")
+
+    assert set(MANUAL_VERTICAL_LIBRARY) <= set(v_lib)
+    assert set(MANUAL_HORIZONTAL_LIBRARY) <= set(h_lib)
+    assert not (set(MANUAL_VERTICAL_LIBRARY) & set(h_lib))
+    assert not (set(MANUAL_HORIZONTAL_LIBRARY) & set(v_lib))
+    assert "car (vertical)" in v_lib and "car (horizontal)" in h_lib
+    assert v_lib["car (vertical)"][0] != h_lib["car (horizontal)"][0]
+
+
+def test_reference_object_to_row_reports_width_height_and_extent():
+    v = make_ref("vertical", 3.0, 2.8, 3.3, (10, 20, 50, 220))
+    h = make_ref("horizontal", 6.0, 5.5, 6.5, (100, 300, 400, 360))
+    vr = v.to_row()
+    hr = h.to_row()
+    assert vr["Width (px)"] == 40.0 and vr["Height (px)"] == 200.0 and vr["Pixel extent"] == 200.0
+    assert hr["Width (px)"] == 300.0 and hr["Height (px)"] == 60.0 and hr["Pixel extent"] == 300.0

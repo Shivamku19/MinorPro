@@ -59,21 +59,45 @@ HORIZONTAL_PRIORS: dict[str, tuple[float, float, float, str]] = {
     "bench":      (1.80, 1.50, 2.00, "Public bench length."),
 }
 
-# Objects an engineer commonly measures against, offered in the manual form.
-MANUAL_LIBRARY: dict[str, tuple[float, float, float, str]] = {
+# Objects an engineer commonly measures against, separated by orientation so
+# vertical heights and horizontal lengths/widths stay distinct in the manual UI.
+MANUAL_VERTICAL_LIBRARY: dict[str, tuple[float, float, float, str]] = {
     "Residential storey (floor-to-floor)": (3.00, 2.80, 3.30, "Typical residential floor height."),
-    "Basketball court (length, FIBA)":     (28.00, 28.00, 28.00, "Standard FIBA full court length."),
-    "Basketball court (width, FIBA)":      (15.00, 15.00, 15.00, "Standard FIBA full court width."),
-    "Tennis court (length)":               (23.77, 23.77, 23.77, "Standard tennis court length."),
-    "Road traffic lane (width)":           (3.50, 3.00, 3.75, "Typical urban traffic lane width."),
     "Highway guardrail (height)":          (1.10, 0.90, 1.20, "Vehicle parapet / guardrail height."),
     "Streetlight column (height)":         (9.00, 6.00, 12.00, "Urban streetlight column height."),
-    "Shipping container (length, 20 ft)":  (6.06, 6.06, 6.06, "ISO 20 ft container length."),
     "Shipping container (height)":         (2.59, 2.59, 2.59, "ISO standard-height container."),
     "Single-storey house (eaves height)":  (3.00, 2.50, 3.50, "Single-storey dwelling eaves."),
     "Excavator (machine height)":          (3.10, 2.80, 3.50, "Tracked excavator cab roof height."),
     "Utility pole (height)":               (9.00, 7.00, 12.00, "Distribution utility pole."),
 }
+
+MANUAL_HORIZONTAL_LIBRARY: dict[str, tuple[float, float, float, str]] = {
+    "Basketball court (length, FIBA)":     (28.00, 28.00, 28.00, "Standard FIBA full court length."),
+    "Basketball court (width, FIBA)":      (15.00, 15.00, 15.00, "Standard FIBA full court width."),
+    "Tennis court (length)":               (23.77, 23.77, 23.77, "Standard tennis court length."),
+    "Road traffic lane (width)":           (3.50, 3.00, 3.75, "Typical urban traffic lane width."),
+    "Shipping container (length, 20 ft)":  (6.06, 6.06, 6.06, "ISO 20 ft container length."),
+}
+
+MANUAL_LIBRARY: dict[str, tuple[float, float, float, str]] = {
+    **MANUAL_VERTICAL_LIBRARY,
+    **MANUAL_HORIZONTAL_LIBRARY,
+}
+
+
+def manual_library_for(role: str) -> dict[str, tuple[float, float, float, str]]:
+    """Return orientation-specific reference presets for ``vertical`` or ``horizontal``."""
+    if role == "vertical":
+        return {
+            **MANUAL_VERTICAL_LIBRARY,
+            **{f"{k} (vertical)": v for k, v in VERTICAL_PRIORS.items()},
+        }
+    if role == "horizontal":
+        return {
+            **MANUAL_HORIZONTAL_LIBRARY,
+            **{f"{k} (horizontal)": v for k, v in HORIZONTAL_PRIORS.items()},
+        }
+    raise ValueError(f"Unknown reference role: {role!r}")
 
 
 @dataclass
@@ -116,6 +140,8 @@ class ReferenceObject:
             "Real size (m)": round(self.dimension_m, 3),
             "Range (m)": f"{self.dimension_low:g}–{self.dimension_high:g}",
             "x1": x1, "y1": y1, "x2": x2, "y2": y2,
+            "Width (px)": round(float(self.bbox[2] - self.bbox[0]), 1),
+            "Height (px)": round(float(self.bbox[3] - self.bbox[1]), 1),
             "Pixel extent": round(self.pixel_extent, 1),
             "Scale (m/px)": round(scale, 5) if scale else None,
             "Confidence /10": round(self.confidence, 1),

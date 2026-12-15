@@ -36,6 +36,9 @@ DEFAULTS: dict[str, Any] = {
     "geometry": None,
     "monte_carlo": None,
     "llm_ensemble": {},
+    "coco_candidates": [],
+    "coco_proposals": [],
+    "coco_notes": [],
     # bookkeeping
     "reports_processed": 0,
     "images_processed": 0,
@@ -69,5 +72,10 @@ def reset_module_a() -> None:
 
 def reset_module_b() -> None:
     for key in ("image_path", "segmentation", "references", "geometry",
-                "monte_carlo", "llm_ensemble"):
+                "monte_carlo", "llm_ensemble", "coco_candidates",
+                "coco_proposals", "coco_notes"):
         st.session_state[key] = DEFAULTS[key]
+    for role in ("vertical", "horizontal"):
+        for prefix in ("lib", "name", "dim", "low", "high", "x1", "y1", "x2", "y2"):
+            st.session_state.pop(f"{prefix}_{role}", None)
+    st.session_state.pop("_last_plotly_box", None)

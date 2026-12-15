@@ -5,9 +5,11 @@ import tempfile
 from collections import Counter
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from PIL import Image
 
 from config.settings import SAMPLE_IMAGES_DIR, get_settings
 from core.geometry_calculator import (
@@ -21,12 +23,10 @@ from core.llm_client import get_llm_client
 from core.photo_check import check_photo
 from core.monte_carlo import simulate_from_ensemble, simulate_parametric
 from core.reference_detection import (
-    HORIZONTAL_PRIORS,
-    MANUAL_LIBRARY,
-    VERTICAL_PRIORS,
     ReferenceObject,
     build_llm_ensemble,
     detect_coco_objects,
+    manual_library_for,
     propose_from_coco,
     reference_oversight_warnings,
     select_median_reference,
@@ -79,6 +79,7 @@ def _run_segmentation(path: Path, conf: float) -> None:
         return
     st.session_state.image_path = str(path)
     st.session_state.segmentation = seg
+    st.session_state.coco_candidates = coco
     st.session_state.images_processed += 1
     log_activity(f"Segmented {path.name}: {len(seg.detections)} instance(s)")
 
@@ -290,46 +291,250 @@ def _coco_references(seg, settings) -> None:
 
 
 # Default (nominal, low, high, (x1_frac, y1_frac, x2_frac, y2_frac)) for Custom
-# manual references so vertical and horizontal inputs start distinct.
+# manual references: vertical starts tall & narrow, horizontal starts wide & short
+# so both boxes and their pixel W x H are clearly distinct.
 _MANUAL_DEFAULTS: dict[str, tuple[float, float, float, tuple[float, float, float, float]]] = {
-    "vertical": (1.70, 1.60, 1.80, (0.10, 0.55, 0.18, 0.75)),
-    "horizontal": (4.50, 4.00, 5.00, (0.25, 0.65, 0.55, 0.73)),
+    "vertical": (1.70, 1.60, 1.80, (0.10, 0.50, 0.16, 0.78)),
+    "horizontal": (4.50, 4.00, 5.00, (0.25, 0.65, 0.58, 0.74)),
 }
 
 
+def _matching_coco_box(pick: str, role: str):
+    """Return the best COCO candidate matching a preset like 'car (vertical)'."""
+    suffix = f" ({role})"
+    if not pick.endswith(suffix):
+        return None
+    target_cls = pick[: -len(suffix)]
+    candidates = [
+        c for c in (st.session_state.get("coco_candidates") or [])
+        if c.class_name == target_cls
+    ]
+    if not candidates:
+        return None
+
+    def score(c):
+        extent = (c.bbox[3] - c.bbox[1]) if role == "vertical" else (c.bbox[2] - c.bbox[0])
+        return c.confidence * (max(extent, 0.0) ** 0.5)
+
+    return max(candidates, key=score)
+
+
+def _init_manual_role_state(role: str, seg) -> None:
+    """Seed manual widget session-state keys once per image so presets can update them."""
+    def_nom, def_lo, def_hi, (fx1, fy1, fx2, fy2) = _MANUAL_DEFAULTS[role]
+    w, h = float(seg.image_width), float(seg.image_height)
+    defaults = {
+        f"lib_{role}": "Custom",
+        f"name_{role}": "",
+        f"dim_{role}": float(def_nom),
+        f"low_{role}": float(def_lo),
+        f"high_{role}": float(def_hi),
+        f"x1_{role}": round(w * fx1, 1),
+        f"y1_{role}": round(h * fy1, 1),
+        f"x2_{role}": round(w * fx2, 1),
+        f"y2_{role}": round(h * fy2, 1),
+    }
+    for key, val in defaults.items():
+        if key not in st.session_state:
+            st.session_state[key] = val
+
+
+def _on_manual_object_change(role: str) -> None:
+    """Sync Name, real-world size, bounds, and COCO bbox when 'Known object' changes."""
+    pick = st.session_state.get(f"lib_{role}", "Custom")
+    library = manual_library_for(role)
+    if pick != "Custom" and pick in library:
+        nom, lo, hi, _note = library[pick]
+        st.session_state[f"name_{role}"] = pick
+        st.session_state[f"dim_{role}"] = float(nom)
+        st.session_state[f"low_{role}"] = float(lo)
+        st.session_state[f"high_{role}"] = float(hi)
+        match = _matching_coco_box(pick, role)
+        if match is not None:
+            bx1, by1, bx2, by2 = match.bbox
+            st.session_state[f"x1_{role}"] = round(float(bx1), 1)
+            st.session_state[f"y1_{role}"] = round(float(by1), 1)
+            st.session_state[f"x2_{role}"] = round(float(bx2), 1)
+            st.session_state[f"y2_{role}"] = round(float(by2), 1)
+    else:
+        def_nom, def_lo, def_hi, _ = _MANUAL_DEFAULTS[role]
+        st.session_state[f"name_{role}"] = ""
+        st.session_state[f"dim_{role}"] = float(def_nom)
+        st.session_state[f"low_{role}"] = float(def_lo)
+        st.session_state[f"high_{role}"] = float(def_hi)
+
+
+def _manual_box_picker(seg) -> None:
+    """Interactive Plotly image allowing drag-to-select box coordinates for manual objects."""
+    target = st.radio(
+        "Drag a rectangle on the photo below to set coordinates for:",
+        ["vertical", "horizontal"],
+        format_func=lambda r: f"{r.title()} object ({'Height y2-y1' if r == 'vertical' else 'Width x2-x1'})",
+        horizontal=True,
+        key="manual_draw_role",
+    )
+
+    with Image.open(seg.image_path) as im:
+        rgb = np.asarray(im.convert("RGB"))
+
+    fig = go.Figure()
+    fig.add_trace(go.Image(z=rgb, hovertemplate="x: %{x:.0f} px<br>y: %{y:.0f} px<extra></extra>"))
+    # Invisible corner markers ensure Plotly exposes Cartesian box selection reliably.
+    fig.add_trace(
+        go.Scatter(
+            x=[0, seg.image_width],
+            y=[0, seg.image_height],
+            mode="markers",
+            marker=dict(opacity=0, size=1),
+            hoverinfo="skip",
+            showlegend=False,
+        )
+    )
+
+    for role, color, dash in (("vertical", "#e2a75a", "solid"), ("horizontal", "#7fa6c4", "dash")):
+        bx1 = float(st.session_state[f"x1_{role}"])
+        by1 = float(st.session_state[f"y1_{role}"])
+        bx2 = float(st.session_state[f"x2_{role}"])
+        by2 = float(st.session_state[f"y2_{role}"])
+        fig.add_shape(
+            type="rect",
+            x0=bx1, y0=by1, x1=bx2, y1=by2,
+            line=dict(color=color, width=2, dash=dash),
+        )
+        fig.add_annotation(
+            x=bx1, y=max(0.0, by1 - 6),
+            text=f"{role}: {abs(bx2 - bx1):.0f}×{abs(by2 - by1):.0f} px",
+            showarrow=False,
+            xanchor="left",
+            font=dict(color=color, size=11),
+            bgcolor="rgba(16, 18, 22, 0.72)",
+        )
+
+    fig.update_xaxes(range=[0, seg.image_width], showgrid=False, zeroline=False, title_text="x (px)")
+    fig.update_yaxes(
+        range=[seg.image_height, 0],
+        scaleanchor="x",
+        scaleratio=1,
+        showgrid=False,
+        zeroline=False,
+        title_text="y (px)",
+    )
+    fig.update_layout(
+        dragmode="select",
+        margin=dict(l=10, r=10, t=10, b=10),
+        height=420,
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+    )
+
+    event = st.plotly_chart(
+        fig,
+        width="stretch",
+        key="manual_box_picker",
+        on_select="rerun",
+        selection_mode="box",
+    )
+    boxes = getattr(getattr(event, "selection", None), "box", None) or []
+    if boxes:
+        latest = boxes[-1]
+        xs = latest.get("x") or []
+        ys = latest.get("y") or []
+        if len(xs) >= 2 and len(ys) >= 2:
+            nx1 = round(max(0.0, min(float(xs[0]), float(xs[1]))), 1)
+            nx2 = round(min(float(seg.image_width), max(float(xs[0]), float(xs[1]))), 1)
+            ny1 = round(max(0.0, min(float(ys[0]), float(ys[1]))), 1)
+            ny2 = round(min(float(seg.image_height), max(float(ys[0]), float(ys[1]))), 1)
+            drawn = (target, nx1, ny1, nx2, ny2)
+            if nx2 - nx1 >= 2.0 and ny2 - ny1 >= 2.0 and st.session_state.get("_last_plotly_box") != drawn:
+                st.session_state["_last_plotly_box"] = drawn
+                st.session_state[f"x1_{target}"] = nx1
+                st.session_state[f"y1_{target}"] = ny1
+                st.session_state[f"x2_{target}"] = nx2
+                st.session_state[f"y2_{target}"] = ny2
+                st.rerun()
+
+
 def _manual_references(seg) -> None:
-    st.caption("The lower and upper bounds become the Monte Carlo range.")
-    for role, priors in (("vertical", VERTICAL_PRIORS), ("horizontal", HORIZONTAL_PRIORS)):
-        def_nom, def_lo, def_hi, (fx1, fy1, fx2, fy2) = _MANUAL_DEFAULTS[role]
-        with st.expander(f"{role.title()} object", expanded=(role == "vertical")):
-            library = {**MANUAL_LIBRARY, **{f"{k} ({role})": v for k, v in priors.items()}}
-            pick = st.selectbox("Known object", ["Custom"] + list(library), key=f"lib_{role}")
-            if pick != "Custom":
-                nom, lo, hi, note = library[pick]
-                default_name = pick
-            else:
-                nom, lo, hi, note = def_nom, def_lo, def_hi, ""
-                default_name = ""
-            name = st.text_input("Name", default_name, key=f"name_{role}")
+    st.caption("Select or draw separate vertical (Height) and horizontal (Width/Length) objects. "
+               "The lower and upper bounds become the Monte Carlo range.")
+    for role in ("vertical", "horizontal"):
+        _init_manual_role_state(role, seg)
+
+    _manual_box_picker(seg)
+
+    for role in ("vertical", "horizontal"):
+        library = manual_library_for(role)
+        with st.expander(f"{role.title()} object", expanded=True):
+            pick = st.selectbox(
+                "Known object",
+                ["Custom"] + list(library),
+                key=f"lib_{role}",
+                on_change=_on_manual_object_change,
+                args=(role,),
+            )
+            note = library[pick][3] if pick != "Custom" and pick in library else ""
+            match = _matching_coco_box(pick, role) if pick != "Custom" else None
+            if match is not None:
+                st.caption(
+                    f"Auto-matched COCO detection for '{match.class_name}' "
+                    f"(confidence {match.confidence:.2f}). Adjust by dragging on the photo or editing coordinates."
+                )
+            elif pick != "Custom":
+                st.caption("Drag a box on the photo above (or type x1, y1, x2, y2) to match this object in the image.")
+
+            name = st.text_input("Name", key=f"name_{role}")
             c1, c2, c3 = st.columns(3)
-            dim = c1.number_input(f"{'Height' if role == 'vertical' else 'Length'} (m)",
-                                  0.01, 500.0, float(nom), 0.05, key=f"dim_{role}")
-            low = c2.number_input("Lower (m)", 0.01, 500.0, float(lo), 0.05, key=f"low_{role}")
-            high = c3.number_input("Upper (m)", 0.01, 500.0, float(hi), 0.05, key=f"high_{role}")
+            dim = c1.number_input(
+                f"{'Height' if role == 'vertical' else 'Length'} (m)",
+                0.01, 500.0, step=0.05, key=f"dim_{role}",
+            )
+            low = c2.number_input("Lower (m)", 0.01, 500.0, step=0.05, key=f"low_{role}")
+            high = c3.number_input("Upper (m)", 0.01, 500.0, step=0.05, key=f"high_{role}")
             b1, b2, b3, b4 = st.columns(4)
-            x1 = b1.number_input("x1 (px)", 0.0, float(seg.image_width),
-                                 round(float(seg.image_width) * fx1, 1), key=f"x1_{role}")
-            y1 = b2.number_input("y1 (px)", 0.0, float(seg.image_height),
-                                 round(float(seg.image_height) * fy1, 1), key=f"y1_{role}")
-            x2 = b3.number_input("x2 (px)", 0.0, float(seg.image_width),
-                                 round(float(seg.image_width) * fx2, 1), key=f"x2_{role}")
-            y2 = b4.number_input("y2 (px)", 0.0, float(seg.image_height),
-                                 round(float(seg.image_height) * fy2, 1), key=f"y2_{role}")
+            x1 = b1.number_input("x1 (px)", 0.0, float(seg.image_width), key=f"x1_{role}")
+            y1 = b2.number_input("y1 (px)", 0.0, float(seg.image_height), key=f"y1_{role}")
+            x2 = b3.number_input("x2 (px)", 0.0, float(seg.image_width), key=f"x2_{role}")
+            y2 = b4.number_input("y2 (px)", 0.0, float(seg.image_height), key=f"y2_{role}")
+
+            box_w = float(x2 - x1)
+            box_h = float(y2 - y1)
+            if box_w > 0 and box_h > 0:
+                extent = box_h if role == "vertical" else box_w
+                axis_label = "Height (y2 - y1)" if role == "vertical" else "Width (x2 - x1)"
+                scale_sym = "s_v" if role == "vertical" else "s_h"
+                st.caption(
+                    f"Box size: **{box_w:.1f} px (W) × {box_h:.1f} px (H)** · "
+                    f"Uses {axis_label} = {extent:.1f} px → {scale_sym} = {dim / extent:.5f} m/px"
+                )
+
             if st.button(f"Set {role} object", key=f"set_{role}"):
+                other_role = "horizontal" if role == "vertical" else "vertical"
+                other_ref = next(
+                    (r for r in (st.session_state.references or []) if r.role == other_role),
+                    None,
+                )
+                same_box = False
+                same_wh = False
+                if other_ref is not None:
+                    ox1, oy1, ox2, oy2 = other_ref.bbox
+                    ow, oh = ox2 - ox1, oy2 - oy1
+                    same_box = (
+                        abs(x1 - ox1) < 1.0
+                        and abs(y1 - oy1) < 1.0
+                        and abs(x2 - ox2) < 1.0
+                        and abs(y2 - oy2) < 1.0
+                    )
+                    same_wh = abs(box_w - ow) < 1.0 and abs(box_h - oh) < 1.0
+
                 if not name.strip():
                     st.error("Name the object. No size is assumed for an unnamed object.")
-                elif (y2 - y1) <= 0 or (x2 - x1) <= 0:
+                elif box_h <= 0 or box_w <= 0:
                     st.error("The box needs a positive width and height.")
+                elif same_box or same_wh:
+                    st.error(
+                        f"The {role} box has the same Width × Height ({box_w:.1f} × {box_h:.1f} px) "
+                        f"as the {other_role} box. Select or draw a different object for each axis."
+                    )
                 else:
                     ref = ReferenceObject(
                         role=role, name=name.strip(), bbox=(x1, y1, x2, y2),
