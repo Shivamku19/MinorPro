@@ -167,7 +167,7 @@ def verify_summary(
 
 def strip_unsupported(summary: GeneratedSummary, report: VerificationReport) -> str:
     """Return the summary Markdown with flagged claims annotated for the engineer."""
-    flagged_texts = {c.text for c in report.flagged}
+    flagged_texts = {c.text.strip().lstrip("-*• ").strip() for c in report.flagged}
     out: list[str] = []
     for raw in summary.markdown.splitlines():
         body = raw.strip().lstrip("-*• ").strip()
