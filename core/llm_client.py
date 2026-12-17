@@ -199,6 +199,7 @@ class LLMClient:
         *,
         temperature: float | None = None,
         model: str | None = None,
+        max_tokens: int | None = 500,
     ) -> tuple[Any | None, LLMResponse]:
         """Multimodal chat call that returns parsed JSON.
 
@@ -227,6 +228,8 @@ class LLMClient:
                 "temperature": temp,
                 "response_format": {"type": "json_object"},
             }
+            if max_tokens:
+                kwargs["max_tokens"] = max_tokens
             try:
                 resp = client.chat.completions.create(**kwargs)
             except Exception as exc:
