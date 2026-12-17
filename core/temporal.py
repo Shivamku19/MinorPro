@@ -117,7 +117,7 @@ def parse_clock(text: str) -> int | None:
     if not m:
         low = text.lower()
         for word, minutes in DAYPART_MINUTES.items():
-            if word in low:
+            if re.search(rf"\b{re.escape(word)}\b", low):
                 return minutes
         return None
 
