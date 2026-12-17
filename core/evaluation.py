@@ -18,6 +18,7 @@ Nothing here fabricates a number. Every result carries ``available`` and a
 from __future__ import annotations
 
 import logging
+import math
 import statistics
 from dataclasses import dataclass, field
 
@@ -185,11 +186,15 @@ def llm_as_judge(
         else:
             raw = entry
             reasons[label] = ""
+        if isinstance(raw, bool):
+            continue
         try:
-            value = int(round(float(raw)))
+            num = float(raw)
         except (TypeError, ValueError):
             continue
-        scores[label] = max(1, min(5, value))
+        if not math.isfinite(num):
+            continue
+        scores[label] = max(1, min(5, int(round(num))))
     if not scores:
         raise RuntimeError("judge response contained no usable scores")
     return scores, reasons, resp.model
