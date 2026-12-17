@@ -25,19 +25,25 @@ class PhotoCheck:
 
 def person_fraction(coco_candidates, width: int, height: int) -> float:
     """Fraction of the image covered by detected people (boxes summed, capped at 1)."""
-    area = float(width * height) or 1.0
+    if width <= 0 or height <= 0:
+        return 0.0
+    area = float(width * height)
     total = 0.0
     for c in coco_candidates:
         if c.class_name != "person":
             continue
         x1, y1, x2, y2 = c.bbox
-        total += max(0.0, x2 - x1) * max(0.0, y2 - y1) / area
+        cx1 = max(0.0, min(float(x1), float(width)))
+        cy1 = max(0.0, min(float(y1), float(height)))
+        cx2 = max(0.0, min(float(x2), float(width)))
+        cy2 = max(0.0, min(float(y2), float(height)))
+        total += max(0.0, cx2 - cx1) * max(0.0, cy2 - cy1) / area
     return min(total, 1.0)
 
 
 def check_photo(seg, coco_candidates) -> PhotoCheck:
     """Decide whether a segmented photograph looks like a landslide."""
-    has_scar = any("scar" in d.class_name for d in seg.detections)
+    has_scar = any("scar" in d.class_name.lower() for d in seg.detections)
     frac = person_fraction(coco_candidates, seg.image_width, seg.image_height)
 
     if frac >= PERSON_AREA_FRACTION and not has_scar:

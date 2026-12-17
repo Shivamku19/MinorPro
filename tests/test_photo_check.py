@@ -35,3 +35,13 @@ def test_small_person_ignored():
 
 def test_person_fraction_sums():
     assert abs(person_fraction([_person(0, 0, 100, 100)] * 3, 100, 100) - 1.0) < 1e-9
+
+
+def test_person_fraction_handles_invalid_dimensions_and_clips_boxes():
+    assert person_fraction([_person(0, 0, 100, 100)], 0, 100) == 0.0
+    assert person_fraction([_person(0, 0, 100, 100)], -50, 100) == 0.0
+    assert abs(person_fraction([_person(-50, -50, 50, 50)], 100, 100) - 0.25) < 1e-9
+
+
+def test_scar_check_is_case_insensitive():
+    assert check_photo(_seg(("Landslide Scar", 0.7)), [_person(0, 0, 500, 500)]).ok
