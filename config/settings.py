@@ -5,6 +5,7 @@ file) so that no API key or deployment-specific value is ever hard-coded.
 """
 from __future__ import annotations
 
+import math
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -36,16 +37,20 @@ for _d in (MODELS_DIR, OUTPUTS_DIR, SAMPLE_REPORTS_DIR, SAMPLE_IMAGES_DIR, SAMPL
 
 def _env_bool(name: str, default: bool = False) -> bool:
     raw = os.getenv(name)
-    if raw is None:
+    if raw is None or not raw.strip():
         return default
     return raw.strip().lower() in {"1", "true", "yes", "on"}
 
 
 def _env_float(name: str, default: float) -> float:
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return default
     try:
-        return float(os.getenv(name, default))
+        value = float(raw)
     except (TypeError, ValueError):
         return default
+    return value if math.isfinite(value) else default
 
 
 def _env_int(name: str, default: int) -> int:
@@ -83,7 +88,7 @@ class Settings:
     # "auto"  -> OpenAI if a key exists, else sentence-transformers, else TF-IDF
     # "openai" | "sentence-transformers" | "tfidf"
     embedding_provider: str = field(
-        default_factory=lambda: os.getenv("EMBEDDING_PROVIDER", "auto").strip().lower()
+        default_factory=lambda: os.getenv("EMBEDDING_PROVIDER", "auto").strip().lower() or "auto"
     )
     local_embedding_model: str = field(
         default_factory=lambda: os.getenv(
