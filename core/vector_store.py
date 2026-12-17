@@ -39,6 +39,10 @@ class VectorStore:
 
     def __init__(self, dimension: int, backend: str = "auto") -> None:
         self.dimension = int(dimension)
+        if self.dimension <= 0:
+            raise ValueError("dimension must be a positive integer")
+        if backend not in {"auto", "faiss", "numpy"}:
+            raise ValueError(f"unsupported backend: {backend!r}")
         self._vectors: np.ndarray = np.zeros((0, self.dimension), dtype=np.float32)
         self._payloads: list[dict] = []
 
@@ -53,23 +57,32 @@ class VectorStore:
 
     # ------------------------------------------------------------------ #
     def add(self, vectors: np.ndarray, payloads: list[dict]) -> None:
-        vectors = l2_normalise(np.asarray(vectors, dtype=np.float32))
-        if vectors.shape[0] != len(payloads):
+        arr = np.asarray(vectors, dtype=np.float32)
+        if arr.size == 0 and len(payloads) == 0:
+            return
+        if arr.ndim != 2:
+            raise ValueError(f"expected 2D vectors array, received {arr.ndim}D")
+        if arr.shape[0] != len(payloads):
             raise ValueError("vectors and payloads length mismatch")
-        if vectors.shape[1] != self.dimension:
+        if arr.shape[1] != self.dimension:
             raise ValueError(
-                f"expected dimension {self.dimension}, received {vectors.shape[1]}"
+                f"expected dimension {self.dimension}, received {arr.shape[1]}"
             )
-        self._vectors = np.vstack([self._vectors, vectors]) if len(self._vectors) else vectors
+        normed = l2_normalise(arr)
+        self._vectors = np.vstack([self._vectors, normed]) if len(self._vectors) else normed
         self._payloads.extend(payloads)
         if self.backend == "faiss":
-            self._index.add(vectors)
+            self._index.add(normed)
 
     def search(self, query_vector: np.ndarray, top_k: int = 10) -> list[SearchHit]:
-        if len(self._payloads) == 0:
+        if len(self._payloads) == 0 or int(top_k) <= 0:
             return []
-        k = min(int(top_k), len(self._payloads))
         q = l2_normalise(np.asarray(query_vector, dtype=np.float32).reshape(1, -1))
+        if q.shape[1] != self.dimension:
+            raise ValueError(
+                f"expected query dimension {self.dimension}, received {q.shape[1]}"
+            )
+        k = min(int(top_k), len(self._payloads))
         if self.backend == "faiss":
             scores, idxs = self._index.search(q, k)
             return [
