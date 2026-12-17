@@ -387,6 +387,8 @@ def find_peaks(
     bundle: RainfallBundle, event_date: date | None, *, top_n: int = 3, min_mm: float = 1.0
 ) -> list[RainfallPeak]:
     """Return the largest daily totals per series, with their offset from the event."""
+    if top_n <= 0:
+        return []
     peaks: list[RainfallPeak] = []
     for s in bundle.series:
         pairs = sorted(
@@ -407,7 +409,9 @@ def antecedent_totals(
     series: RainfallSeries, event_date: date, windows: tuple[int, ...] = (1, 3, 7, 14, 15)
 ) -> dict[str, float]:
     """Rolling rainfall totals before and including the event day."""
-    lookup = {d: (v or 0.0) for d, v in zip(series.dates, series.values_mm)}
+    lookup: dict[date, float] = {}
+    for d, v in zip(series.dates, series.values_mm):
+        lookup[d] = lookup.get(d, 0.0) + (v or 0.0)
     out: dict[str, float] = {}
     for w in windows:
         total = sum(lookup.get(event_date - timedelta(days=i), 0.0) for i in range(w))

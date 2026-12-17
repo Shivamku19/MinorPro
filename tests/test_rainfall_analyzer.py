@@ -1,0 +1,68 @@
+from __future__ import annotations
+
+import io
+from datetime import date
+
+import pytest
+
+from core.rainfall_analyzer import (
+    RainfallSeries,
+    antecedent_totals,
+    build_date_window,
+    extract_event_metadata_deterministic,
+    find_peaks,
+    load_rainfall_csv,
+    summarise_rainfall,
+)
+
+
+def test_extract_event_metadata_and_date_window():
+    meta = extract_event_metadata_deterministic(
+        "The landslide occurred near Shimla Hill on 12 August 2023 after heavy rain."
+    )
+    assert meta.event_date == date(2023, 8, 12)
+    assert meta.location == "Shimla Hill"
+
+    start, end = build_date_window(date(2023, 8, 12), days=14)
+    assert start == date(2023, 7, 29)
+    assert end == date(2023, 8, 26)
+    with pytest.raises(ValueError):
+        build_date_window(date(2023, 8, 12), days=0)
+
+
+def test_load_rainfall_csv_and_find_peaks():
+    csv_buf = io.StringIO(
+        "date,rainfall_mm,station\n"
+        "2023-08-10,12.5,Gauge A\n"
+        "2023-08-11,88.0,Gauge A\n"
+        "2023-08-12,24.0,Gauge A\n"
+        "bad-date,10.0,Gauge A\n"
+    )
+    bundle = load_rainfall_csv(csv_buf)
+    assert bundle.available
+    assert len(bundle.series) == 1
+    assert any("skipped" in c for c in bundle.caveats)
+
+    peaks = find_peaks(bundle, date(2023, 8, 12), top_n=2, min_mm=15.0)
+    assert [p.value_mm for p in peaks] == [88.0, 24.0]
+    assert peaks[0].days_from_event == -1
+    assert find_peaks(bundle, date(2023, 8, 12), top_n=0) == []
+
+    summary = summarise_rainfall(bundle, date(2023, 8, 12))
+    assert any("BEFORE the landslide" in line for line in summary)
+
+
+def test_antecedent_totals_accumulates_duplicate_dates():
+    series = RainfallSeries(
+        station="Gauge B",
+        latitude=None,
+        longitude=None,
+        distance_km=None,
+        dates=[date(2023, 8, 11), date(2023, 8, 11), date(2023, 8, 12)],
+        values_mm=[10.0, 15.5, 20.0],
+        source="csv",
+    )
+    totals = antecedent_totals(series, date(2023, 8, 12), windows=(1, 3))
+    assert totals["Event day"] == 20.0
+    assert totals["1-day antecedent (to event day)"] == 20.0
+    assert totals["3-day antecedent (to event day)"] == 45.5
