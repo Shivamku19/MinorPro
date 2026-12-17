@@ -173,8 +173,10 @@ _SENT_SPLIT_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z“\"(])")
 def split_sentences(text: str) -> list[str]:
     """Lightweight sentence splitter that respects common abbreviations."""
     protected = text
-    for abbr in ("Mr.", "Mrs.", "Ms.", "Dr.", "No.", "a.m.", "p.m.", "approx.", "Fig.", "St."):
+    for abbr in ("Mr.", "Mrs.", "Ms.", "Dr.", "No.", "approx.", "Fig.", "St."):
         protected = protected.replace(abbr, abbr.replace(".", "\u0001"))
+    for meridiem in ("a.m.", "p.m.", "A.M.", "P.M."):
+        protected = protected.replace(meridiem, meridiem[0] + "\u0001" + meridiem[2:])
     parts = _SENT_SPLIT_RE.split(protected)
     return [p.replace("\u0001", ".").strip() for p in parts if p.strip()]
 
@@ -275,34 +277,16 @@ def _derive_observation(statement: str, categories: list[str]) -> str:
 
 def chunk_deterministic(doc: ParsedDocument) -> list[WitnessChunk]:
     """Rule-based witness-aware splitter (Local Mode)."""
-    chunks: list[WitnessChunk] = []
     blocks = _find_witness_blocks(doc)
-
     if not blocks:
-        # No witness headers found: fall back to page-level paragraph segments
+        # No witness headers found: fall back to page-level segments
         # so the pipeline still produces usable, page-cited chunks.
-        cid = 1
-        for page in doc.pages:
-            for seg in _segment_testimony(page.text):
-                cats = classify_categories(seg)
-                chunks.append(
-                    WitnessChunk(
-                        chunk_id=cid,
-                        witness_number="unattributed",
-                        witness_name="Not stated",
-                        witness_identity="unspecified",
-                        statement=seg,
-                        technical_observation=_derive_observation(seg, cats),
-                        categories=cats,
-                        time_reference=extract_time_reference(seg),
-                        source_document=doc.filename,
-                        page_number=page.page_number,
-                        engine="deterministic",
-                    )
-                )
-                cid += 1
-        return chunks
+        blocks = [
+            ("unattributed", "Not stated", "unspecified", page.page_number, page.text)
+            for page in doc.pages
+        ]
 
+    chunks: list[WitnessChunk] = []
     cid = 1
     for number, name, identity, page_no, body in blocks:
         for seg in _segment_testimony(body):
