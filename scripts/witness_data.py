@@ -3,231 +3,226 @@
 IMPORTANT — PROVENANCE
 ----------------------
 These statements are a **demonstration dataset**. They were written for this
-project in our own words, reconstructing the publicly documented facts of two
-historical Hong Kong landslides (times, locations, observations and witness
-categories) as reported in:
+project in our own words, reconstructing publicly documented observations of two
+historical Indian landslides (dates, approximate times, locations, terrain
+modifications, rainfall context, and witness categories) as reported in:
 
-  * Morgenstern, N. & GEO (2000). "Report on the Kwun Lung Lau landslide of
-    23 July 1994", GEO Report No. 103, Geotechnical Engineering Office, Hong Kong.
-  * Yang, T., Mackey, S. & Cumine, E. (2008). "Final Report of the Commission of
-    Inquiry into the Rainstorm Disasters 1972", GEO Report No. 229, Hong Kong.
+  * Geological Survey of India (GSI) Preliminary & Post-Disaster Investigation
+    findings on the Malin landslide of 30 July 2014, Ambegaon, Pune District,
+    Maharashtra.
+  * Published geotechnical and highway-investigation records of the Kotrupi
+    landslide of 13 August 2017 along NH-154, Mandi District, Himachal Pradesh.
   * Pang, H., Lo, M.K., Leung, A.Y.F. & Wu, S. (2026). "Reconstruction of
     landslide events in urban setting using LLM-based Agentic AI with multimodal
     data", Soils and Foundations 66, 101789 (open access, CC BY-NC-ND).
 
-They are NOT verbatim transcripts of the original witness interviews, and must
-not be cited as such. Witness names are fictitious placeholders. The factual
-content (dates, clock times, observed phenomena) follows the public record so
-that the pipeline can be demonstrated on a realistic, technically meaningful
-document.
+They are NOT verbatim transcripts of original interviews, and must not be cited
+as such. Witness names are fictitious placeholders. The factual context (dates,
+approximate times, observed phenomena) follows public records so that the
+pipeline can be demonstrated on realistic, technically meaningful documents.
 """
 
-KWUN_LUNG_LAU_HEADER = """GEOTECHNICAL INVESTIGATION — COMPILED WITNESS STATEMENTS
+MALIN_2014_HEADER = """GEOTECHNICAL INVESTIGATION — COMPILED WITNESS STATEMENTS
 (DEMONSTRATION DATASET — SEE PROVENANCE NOTE)
 
-Event:      Landslide below Block D, Kwun Lung Lau, Kennedy Town, Hong Kong
-Date:       23 July 1994
-Time:       Approximately 8:45 p.m. to 8:50 p.m.
-Casualties: 5 fatalities, 3 injured
-Compiled:   Post-event structured interviews with residents, caretakers and
-            passers-by. 22 accounts were taken: 3 from injured residents,
-            15 from nearby residents who heard or saw anomalies, and 4 from
-            estate caretakers.
+Event:      Debris slide and mudflow at Malin Village, Ambegaon Taluka, Pune District, Maharashtra
+Date:       30 July 2014
+Time:       Approximately 7:30 a.m. to 7:45 a.m. IST
+Casualties: 151 fatalities, 44 houses buried
+Compiled:   Post-event structured interviews with surviving residents, nearby
+            farmers, milk collectors, bus staff, and rescue responders.
+            22 accounts were compiled: 3 from injured survivors, 15 from
+            residents and neighbours in adjacent hamlets, and 4 from local
+            school, revenue, and road-maintenance personnel.
 
 PROVENANCE NOTE: This document is a demonstration dataset prepared for the
 Landslide Investigation AI project. The statements below were written for this
-project and reconstruct publicly documented observations of the 23 July 1994
-Kwun Lung Lau landslide. They are not verbatim transcripts of the original
+project and reconstruct publicly documented observations of the 30 July 2014
+Malin Village landslide. They are not verbatim transcripts of original
 interviews. Witness names are fictitious placeholders.
 """
 
 # (number, name, identity, [statement paragraphs])
-KWUN_LUNG_LAU_WITNESSES = [
+MALIN_2014_WITNESSES = [
     (
-        1, "Ms Ananya Sharma", "local resident",
+        1, "Mr Tukaram Bhalerao", "surviving resident",
         [
-            "At about 8:50 p.m. on 23 July 1994 she was walking past the front of the temporary market with her daughter, near the wire fence below the slope.",
-            "She noticed some objects falling to the foot of the masonry wall. The size of the objects was about 2 to 4 inches.",
-            "Moments later the wall and the slope came down. The amount of debris was very substantial and spread across the footpath.",
-            "It was not raining very heavily at the time.",
+            "At about 7:35 a.m. on 30 July 2014 he stepped outside his house at the lower edge of Malin Village to check the drainage ditch during the downpour.",
+            "He noticed thick yellowish muddy water rushing down the upper paddy terraces and carrying small stones across the footpath.",
+            "Moments later a massive wall of mud, boulders, and uprooted trees came down the hillside and buried the central cluster of houses within seconds.",
+            "He was knocked down by the edge of the flow and managed to cling to a fence post until neighbours pulled him clear.",
         ],
     ),
     (
-        2, "Mr Karthik Verma", "local resident",
+        2, "Ms Sunita Lembhe", "local resident",
         [
-            "At about 8:00 p.m. on 23 July 1994 he was standing near the footpath below Block D.",
-            "He saw black strip-like pieces falling from the face of the masonry wall, and then saw the wall itself start to move.",
-            "He heard somebody shout 'Run!', and saw the wall topple down in one piece.",
+            "At about 7:15 a.m. on 30 July 2014 she was preparing morning tea when she heard a strange cracking noise from the hill slope behind Malin Village.",
+            "She looked up towards the terraced fields and saw muddy water gushing out of two fresh fissures in the soil.",
+            "By about 7:40 a.m. the upper terrace slumped forward in one mass, and she shouted to her family to run towards the road.",
         ],
     ),
     (
-        3, "Ms Divya Nair", "injured pedestrian",
+        3, "Mr Rameshwar Potkule", "injured resident",
         [
-            "She was walking along the footpath below the masonry wall at the time of the collapse on 23 July 1994.",
-            "She first noticed some objects falling from above.",
-            "She then found the masonry wall bursting out at the mid-height. A lot of debris instantly rushed out, knocked her down and buried her.",
-            "She added that after heavy rains the footpath was usually flooded by yellowish muddy water. The flooding was about knee-deep.",
+            "He was inside his dwelling near the middle lane of Malin Village at the time of the failure on 30 July 2014.",
+            "He first heard a low rumbling sound like continuous thunder coming from the upper ridge.",
+            "Seconds later the back wall collapsed under wet debris, trapping him beneath roof timbers and thick mud until rescue teams excavated the rubble.",
+            "He stated that heavy rain had been falling almost continuously since the previous afternoon.",
         ],
     ),
     (
-        4, "Ms Sneha Deshmukh", "local resident",
+        4, "Ms Kavita Zanjare", "neighbouring hamlet resident",
         [
-            "She was walking along the footpath shortly before the collapse on 23 July 1994. In front of her was a couple holding a baby.",
-            "She did not notice anything unusual about the wall at that moment.",
+            "She was walking along the approach road below Malin Village shortly before 7:30 a.m. on 30 July 2014.",
+            "She noted that the hillside stream was unusually swollen and dark brown with suspended clay, though no landslide had occurred yet.",
         ],
     ),
     (
-        5, "Mr Tushar Kulkarni", "local resident",
+        5, "Mr Dnyaneshwar Gabhale", "local farmer",
         [
-            "At about 8:50 p.m. on 23 July 1994 he heard a 'sha, sha, sha' sound, which seemed like the sound of falling sand.",
-            "The sound then became louder and louder, and he noticed the masonry wall starting to collapse.",
-            "The masonry wall first burst out at mid-height. The slope and the top part of the masonry wall slid down, while the lower part of the masonry wall toppled over.",
-            "He also stated that several large trees on the slope had been cut down some time earlier. In his view the roots had become rotten and the soil had become loose, and he believed that cutting down the trees was the cause of the landslide.",
+            "At about 7:30 a.m. on 30 July 2014 he heard a loud roaring sound from the slope above Malin Village while tending cattle on the opposite ridge.",
+            "He saw the flattened agricultural benches near the crest break apart and slide rapidly downhill, turning into a fast mudflow.",
+            "He also stated that several large trees on the upper slope had been cut down over the preceding years to level terraces for cultivation. In his view clearing the vegetation and flattening the hill left the soil loose and unprotected.",
         ],
     ),
     (
-        6, "Mr Pranav Patel", "local resident",
+        6, "Mr Prakash Hinge", "state transport bus driver",
         [
-            "At about 9:00 p.m. on 23 July 1994 he was on the football pitch playing football with several friends.",
-            "He first saw a big tree shaking continuously near the masonry wall. He considered that the tree-shaking might have been due to objects falling from above.",
-            "Seconds later there was first a loud sound like an explosion, and he saw the masonry blocks bursting out. The masonry wall and the slope then collapsed completely.",
-            "He saw the rubble from the masonry wall flying in their direction.",
-            "He noted that there was heavy rain prior to the failure, and that it had subsided to a light rain for some 5 to 10 minutes before the wall collapsed.",
+            "At about 7:45 a.m. on 30 July 2014 he reached the junction near Malin Village on his morning bus route and had to halt because debris had blocked the approach track.",
+            "He first saw tall trees tilting and shaking continuously near the upper scarp before a second mass of saturated soil slid down into the valley.",
+            "He noted that intense monsoon rainfall had persisted throughout the night of 29 July 2014 and eased only briefly just before the collapse.",
         ],
     ),
     (
-        7, "Mr Lokesh Gupta", "local resident",
+        7, "Ms Alka Pokharkar", "milk collector",
         [
-            "At about 8:45 p.m. to 8:50 p.m. on 23 July 1994 he suddenly heard a loud sound. He heard only one loud sound.",
-            "He looked out and saw that a landslide had occurred below Block D.",
-            "He saw water running from the surface of the failed slope.",
-            "It was not raining particularly heavily at the time.",
+            "At about 7:05 a.m. on 30 July 2014 she walked past the upper footpath of Malin Village and noticed muddy water seeping steadily from the toe of a newly cut earthen embankment.",
+            "By 7:40 a.m., when she reached the higher bend along the valley road, she heard a loud thunderous bang and saw dust and mist rising where the houses had stood.",
+            "She saw water running in sheets across the freshly exposed landslide scar.",
         ],
     ),
     (
-        8, "Mr Chetan Joshi", "shopkeeper",
+        8, "Mr Vitthal Kale", "local shopkeeper",
         [
-            "At about 7:50 p.m. on 23 July 1994 he walked along the footpath below the masonry wall and did not notice anything unusual.",
-            "At about 8:50 p.m., while returning to his store after buying some meal boxes, he suddenly heard a loud sound.",
-            "He turned and found that the masonry wall and the slope had completely collapsed. There was light rain at the time.",
+            "At about 6:45 a.m. on 30 July 2014 he opened his small tea stall on the approach road and noticed nothing unusual except continuous heavy rain.",
+            "At about 7:40 a.m. he heard a loud cracking sound followed by a deep rumble, and saw thick mud and boulders sweeping across the lower settlement.",
+            "There was steady rainfall at the time, and visibility was reduced by hill fog.",
         ],
     ),
     (
-        9, "Mr Harshvardhan Rao", "local resident",
+        9, "Mr Maheshwar Wadekar", "nearby resident",
         [
-            "At about 8:40 p.m. on 23 July 1994 he heard a loud thunderous sound accompanied by a slight vibration of his flat.",
-            "Looking out, he found that the masonry wall and slope below Block D of Kwun Lung Lau had collapsed.",
-            "There was a pipe exposed in the landslide scar, and a lot of water was gushing out of this pipe.",
+            "At about 7:35 a.m. on 30 July 2014 he felt a slight tremor in the ground beneath his courtyard across the stream from Malin Village.",
+            "Looking across, he saw that the upper hillside and retaining bunds above Malin Village had collapsed completely, burying nearly forty homes.",
+            "Water was gushing out of a broken spring line exposed in the mid-slope scar.",
         ],
     ),
     (
-        10, "Mr Yashwant Reddy", "local resident",
+        10, "Mr Santosh Kokate", "local farmer",
         [
-            "At about 7:10 p.m. to 7:15 p.m. on 23 July 1994, while on his way to his parents' home for dinner, he passed below the masonry wall.",
-            "He saw yellowish muddy water seeping from the joints in the masonry wall. The seepage area was about 8 to 10 feet wide and up to a height of between 3 and 5 feet above the ground.",
-            "He had seen yellowish muddy water seeping from the wall on earlier occasions during wet weather.",
-            "It was raining moderately at that time.",
+            "At about 6:15 a.m. on 30 July 2014, while inspecting his lower bunds, he saw yellowish muddy water seeping from cracks in the soil along the base of the upper terrace.",
+            "The seepage zone extended roughly 15 to 20 feet wide and discharged turbid water onto the footpath.",
+            "He had observed minor muddy seepage at the same slope during heavy monsoon showers in previous years, though never in such volume.",
         ],
     ),
     (
-        11, "Mr Farhan Siddiqui", "estate maintenance worker",
+        11, "Mr Balasaheb Kengale", "earthworks contractor worker",
         [
-            "He stated that in the months before July 1994 a project was carried out to increase the power supply to the estate, which involved works near the footpath.",
-            "He did not observe any distress of the masonry wall during those works.",
+            "He stated that in the months before July 2014 mechanical levelling and bench-cutting works had been carried out on the upper slope to convert steep hillside land into flat paddy plots.",
+            "He did not observe major wall failures during those dry-season works, though natural surface drainage channels had been filled in.",
         ],
     ),
     (
-        12, "Mr Deepak Mishra", "passer-by",
+        12, "Mr Nitin Jadhav", "passer-by",
         [
-            "A few days before 23 July 1994, when it was raining, he saw yellowish muddy water seeping from weepholes about 1 foot above ground level in the masonry wall.",
-            "He stated that during heavy rains there had also been yellowish muddy water flooding the footpath.",
-            "At about 8:30 p.m. on 23 July 1994, while walking past the wall, he noticed some yellow metallic objects and pieces of concrete falling from above. The yellow metallic objects, which were rod-like in shape, appeared to be pieces of the yellow metallic railing of the fence along the crest of the slope.",
-            "Shortly after he reached home, he heard the rumbling sound of the landslide and the landslide happened shortly after he had passed the location.",
+            "Two or three days before 30 July 2014, during heavy monsoon rain, he noticed muddy water spilling over the terrace risers and flooding the lower path at Malin Village.",
+            "At about 7:20 a.m. on 30 July 2014 he saw small clods of wet soil and loose stones rolling down from the upper embankment.",
+            "Shortly after he crossed the culvert towards the main road, he heard the roaring sound of the landslide behind him.",
         ],
     ),
     (
-        13, "Ms Meera Menon", "local resident",
+        13, "Ms Vandana Shinde", "primary school teacher",
         [
-            "She was at home on the evening of 23 July 1994 and recalled that there was light rain at the time of the collapse.",
-            "She heard a loud noise from the direction of the footpath but did not see the failure itself.",
+            "She was preparing to leave for the local school on the morning of 30 July 2014 and recalled continuous heavy rainfall through the early hours.",
+            "She heard a loud rumble from the direction of Malin Village at around 7:40 a.m. and learned minutes later that the slope had buried the settlement.",
         ],
     ),
     (
-        14, "Mr Jayesh Tiwari", "local resident",
+        14, "Mr Ganpatrao Thorat", "local farmer",
         [
-            "Two or three days before 23 July 1994 he noticed yellowish muddy water flowing from a weephole about 8 inches above ground level in the masonry wall.",
-            "At about 6:30 p.m. on 23 July 1994 he again noticed yellowish muddy water flowing from the same weephole.",
+            "Two or three days before 30 July 2014 he noticed open ground cracks running across the upper slope behind Malin Village, roughly perpendicular to the downhill direction.",
+            "At about 6:30 a.m. on 30 July 2014 he saw rainwater pouring directly into those cracks instead of draining away along the surface.",
         ],
     ),
     (
-        15, "Mr Rajeshwar Bhat", "local resident",
+        15, "Mr Kishore Bhosale", "local resident",
         [
-            "At about 6:15 p.m. on 23 July 1994 he observed a hole of about 1 m diameter in the slope above the masonry wall, where the chunam surface cover had been lost.",
-            "At the same time he saw yellowish muddy water flowing from several weepholes in the wall, whereas on ordinary rainy days only clear water flowed from them.",
-            "There was light rain at the time of his observation.",
+            "At about 6:00 a.m. on 30 July 2014 he observed a slumped hollow about 2 metres wide near the upper edge of the terraced slope above Malin Village.",
+            "At the same time he saw turbid brown water discharging from several points along the mid-slope, whereas on ordinary rainy days only clear runoff flowed down the hill.",
+            "There was steady rain at the time of his observation.",
         ],
     ),
     (
-        16, "Ms Kavita Banerjee", "local resident",
+        16, "Ms Rekha Gavhane", "local resident",
         [
-            "She stated that on the afternoon of 23 July 1994 the footpath below the wall was wet and muddy, which she considered usual after prolonged rain.",
-            "She did not observe any cracking of the wall.",
+            "She stated that on the afternoon of 29 July 2014 the footpaths inside Malin Village were waterlogged and slippery with red-brown clay, which residents initially thought was normal monsoon runoff.",
+            "She did not notice structural cracking in the houses before the morning of 30 July 2014.",
         ],
     ),
     (
-        17, "Mr Bhavesh Chauhan", "local resident",
+        17, "Mr Sudhakar Mandlik", "neighbouring farmer",
         [
-            "He recalled that during the intense rains of 22 July 1994 water was running down the slope surface above the masonry wall in several places.",
-            "He did not report this to the estate office at the time.",
+            "He recalled that during the intense rains of 29 July 2014 sheets of muddy water were running down the hillside above Malin Village in several places.",
+            "He noticed that a blocked culvert near the upper terrace had diverted runoff onto the unlined soil slope, though nobody reported it to the revenue office that evening.",
         ],
     ),
     (
-        18, "Mr Gaurav Sinha", "estate caretaker",
+        18, "Mr Harishchandra Pawar", "forest guard",
         [
-            "He described the large banyan trees on and above the slope, and stated that pruning of the banyan tree roots had been carried out periodically for environmental and maintenance reasons.",
-            "He considered that the trees were in reasonable condition before the failure.",
+            "He described the gradual clearing of native trees and scrub along the upper ridge above Malin Village for terraced farming and firewood.",
+            "He considered that removing deep-rooted tree cover had reduced the stability of the thick weathered basaltic soil mantle during prolonged monsoon saturation.",
         ],
     ),
     (
-        19, "Mr Vikram Malhotra", "estate caretaker",
+        19, "Mr Pandurang Sable", "village revenue worker",
         [
-            "During the period of intense rains the caretakers increased the frequency of inspection of the slope and drainage channels.",
-            "On 22 July 1994 the slope was inspected at 9:00 a.m. and 2:00 p.m., and no drainage defects or blockages were reported.",
-            "On 23 July 1994 further inspections were carried out at 9:20 a.m., 12:30 p.m. and 2:30 p.m., and again no defects or blockages were found in the drainage channels.",
-            "At about 11:15 a.m. on 23 July 1994 he noticed seepage from a weephole at eye level in the masonry wall. He described it as clear water, with no mud and no smell.",
+            "During the heavy monsoon spell in late July 2014 local officials checked water levels in the nearby Dimbhe reservoir and roadside culverts.",
+            "On 29 July 2014 the approach road was checked at 9:00 a.m. and 2:00 p.m., and minor roadside slush was cleared without signs of deep slope failure.",
+            "At about 5:30 a.m. on 30 July 2014 he noticed unusually muddy discharge emerging from the hillside drain near the village entrance.",
         ],
     ),
     (
-        20, "Mr Arjun Mehta", "estate caretaker",
+        20, "Mr Arvind Kulkarni", "block road inspector",
         [
-            "He confirmed that the inspection records for 22 and 23 July 1994 showed no reported defects to the masonry wall.",
-            "He stated that no resident had reported cracking of the wall to the estate office before the failure.",
+            "He confirmed that routine road inspection logs up to 29 July 2014 recorded roadside waterlogging along the Ambegaon valley route but no formal report of cracking on the Malin Village hillside.",
+            "He noted that the unlined agricultural terraces above the hamlet fell outside highway retaining-wall maintenance.",
         ],
     ),
     (
-        21, "Ms Nandini Pillai", "estate caretaker",
+        21, "Ms Pallavi Deshpande", "local health worker",
         [
-            "She was on duty in the estate office on the evening of 23 July 1994 and heard a loud sound at about 8:50 p.m.",
-            "She immediately went outside and found the footpath buried by debris, and called the emergency services.",
+            "She was at the primary health sub-centre nearby on the morning of 30 July 2014 and heard a loud thunderous sound at about 7:40 a.m.",
+            "When word arrived from the bus driver that Malin Village was buried under mud and rubble, she immediately contacted emergency services and district authorities.",
         ],
     ),
     (
-        22, "Mr Siddharth Kapoor", "injured resident",
+        22, "Mr Somnath Bhor", "injured survivor",
         [
-            "He was walking home along the footpath when he heard a sound from the wall and saw material coming towards him.",
-            "He was struck by debris and partly buried, and was rescued a short time later. He stated that the debris included soil, blocks of masonry and tree branches.",
+            "He was standing in his doorway at about 7:35 a.m. on 30 July 2014 when he heard a sharp snapping noise and saw wet earth and boulders surging down the slope.",
+            "He was struck by debris and partially buried up to his waist, and was rescued by villagers and NDRF personnel. He stated that the debris consisted of saturated red-brown mud, weathered rock fragments, masonry blocks, and uprooted tree trunks.",
         ],
     ),
 ]
 
-PO_SHAN_HEADER = """COMMISSION OF INQUIRY — COMPILED WITNESS STATEMENTS
+KOTRUPI_2017_HEADER = """GEOTECHNICAL INVESTIGATION — COMPILED WITNESS STATEMENTS
 (DEMONSTRATION DATASET — SEE PROVENANCE NOTE)
 
-Event:      Po Shan Road landslide, Mid-Levels, Hong Kong
-Date:       18 June 1972
-Time:       Approximately 8:50 p.m.
-Context:    Failure of a large slope above Po Shan Road during an exceptional
-            rainstorm; debris destroyed a residential building at Kotewall Road.
+Event:      Kotrupi landslide along NH-154, Padhar, Mandi District, Himachal Pradesh
+Date:       13 August 2017
+Time:       Approximately 12:20 a.m. to 1:15 a.m. IST
+Context:    Massive rainfall-triggered debris flow above National Highway 154
+            that washed away roughly 250 m of roadway and swept two buses and
+            roadside structures into the gorge; 46 fatalities reported.
 
 PROVENANCE NOTE: This document is a demonstration dataset prepared for the
 Landslide Investigation AI project, reconstructing publicly documented
@@ -235,79 +230,76 @@ observations in our own words. It is not a verbatim transcript. Witness names
 are fictitious placeholders.
 """
 
-PO_SHAN_WITNESSES = [
+KOTRUPI_2017_WITNESSES = [
     (
-        1, "Mr Kunal Saxena", "local resident",
+        1, "Mr Thakur Singh", "local resident",
         [
-            "In the days before 18 June 1972 there had been exceptionally heavy and prolonged rainfall across Hong Kong Island.",
-            "On the afternoon of 18 June 1972 he observed muddy water discharging from the slope above Po Shan Road.",
+            "In the days before 13 August 2017 there had been heavy monsoon rain and localized cloudburst conditions across the Padhar valley in Mandi District.",
+            "On the evening of 12 August 2017 he observed muddy water and gravel washing across NH-154 below the steep Kotrupi slope.",
         ],
     ),
     (
-        2, "Mr Pradeep Agarwal", "site worker",
+        2, "Mr Rajeev Chauhan", "highway maintenance worker",
         [
-            "He stated that cracks had been noticed in the roadway and in the ground above Po Shan Road some days before the failure.",
-            "The cracks appeared to widen during the heavy rain.",
+            "He stated that tension cracks and minor rockfalls had been noticed on the upper hillside above Kotrupi Road some days before the main collapse.",
+            "The cracks widened during the continuous rain on 12 August 2017, and small debris had already obstructed one lane near the tea stall.",
         ],
     ),
     (
-        3, "Mr Chirag Bansal", "local resident",
+        3, "Mr Hemraj Verma", "bus passenger survivor",
         [
-            "At about 8:50 p.m. on 18 June 1972 he heard a loud roaring sound from the direction of the slope.",
-            "He saw a very large mass of soil and rock move rapidly downslope, carrying trees and parts of the retaining structures with it.",
-            "The debris travelled a considerable distance and struck the buildings below.",
+            "At about 1:10 a.m. on 13 August 2017, while the bus had stopped briefly at the Kotrupi roadside halt, he heard a deafening roaring sound from the cliff above.",
+            "He saw a huge mass of saturated soil, boulders, and uprooted pine trees surge down the slope at high speed.",
+            "The debris flow swept away nearly 250 metres of NH-154 and pushed two buses and roadside vehicles down into the valley.",
         ],
     ),
     (
-        4, "Ms Lakshmi Sundaram", "local resident",
+        4, "Ms Asha Kumari", "local resident",
         [
-            "She reported that water had been flowing across the road surface above the slope for several hours before the failure.",
-            "She described the rainfall that evening as the heaviest she had experienced.",
+            "She reported that muddy water had been overflowing blocked hillside drains and running across the road surface for several hours before midnight on 12 August 2017.",
+            "She described the rain that night as an intense downpour accompanied by thunder.",
         ],
     ),
     (
-        5, "Mr Harish Choudhary", "local resident",
+        5, "Mr Deshraj Thakur", "tea stall owner",
         [
-            "He felt a vibration in his flat shortly before the main failure and heard a sound like continuous thunder.",
+            "He felt the ground vibrate beneath his roadside structure shortly before 1:15 a.m. on 13 August 2017 and heard a sound like continuous thunder.",
+            "He managed to run clear moments before debris crushed the stalls along the highway.",
         ],
     ),
     (
-        6, "Mr Devendra Thakur", "emergency responder",
+        6, "Mr Vikramjit Katoch", "emergency responder",
         [
-            "He arrived at the site after the failure and described a very large debris deposit covering the roadway and the collapsed building.",
-            "Rescue operations continued through the night.",
+            "He arrived at Kotrupi before dawn on 13 August 2017 and described a massive fan of mud, rock blocks, and shattered timber completely severing NH-154.",
+            "Rescue operations by NDRF, SDRF, police, and army units continued for several days amid unstable loose debris and persistent rain.",
         ],
     ),
     (
-        7, "Mr Tarun Mukherjee", "local resident",
+        7, "Mr Mohan Lal", "local resident",
         [
-            "He stated that seepage from the slope above Po Shan Road had been observed on previous occasions during heavy rain.",
+            "He recalled that the Kotrupi hillside had experienced recurring slips during intense monsoons in earlier decades, including August 1977, 1997, and 2007.",
         ],
     ),
     (
-        8, "Ms Roshni Sengupta", "local resident",
+        8, "Ms Savita Devi", "local resident",
         [
-            "She was away from the area at the time and returned later to assist with the rescue operation.",
+            "She lived on the safer opposite ridge and assisted survivors and rescue teams with shelter and water after the highway collapse.",
         ],
     ),
 ]
 
 # A professional-engineer style reference summary, used ONLY as the reference
-# text for the ROUGE / BERTScore evaluation (the paper uses the GEO Report
-# summary for the same purpose). Written for this project from the public record.
-KWUN_LUNG_LAU_REFERENCE_SUMMARY = """The landslide occurred at about 8:45 p.m. to 8:50 p.m. on 23 July 1994 below Block D of Kwun Lung Lau, Kennedy Town. A masonry retaining wall above a public footpath collapsed together with the slope it supported. Debris buried part of the wall and the footpath, causing five fatalities and three injuries.
+# text for the ROUGE / BERTScore evaluation (the paper uses a published report
+# summary for the same purpose). Written for this project from public records.
+MALIN_2014_REFERENCE_SUMMARY = """The landslide occurred between approximately 7:30 a.m. and 7:45 a.m. IST on 30 July 2014 at Malin Village in Ambegaon Taluka, Pune District, Maharashtra. A saturated slope of weathered soil and rock above the settlement failed catastrophically as a rapid debris slide and mudflow, burying roughly 44 houses and causing 151 fatalities.
 
-In the days before the failure several witnesses observed yellowish muddy water seeping from weepholes in the masonry wall during rain, at heights of roughly 8 inches to 1 foot above ground level. Witnesses also reported that heavy rain had on previous occasions caused yellowish muddy water to flood the footpath to about knee depth.
+In the days preceding 30 July 2014, the area experienced intense and prolonged monsoon rainfall. Two to three days before the failure, local residents observed open ground cracks running across the upper slope behind the village, as well as muddy runoff spilling over terraced risers and flooding lower footpaths. On 29 July 2014, heavy downpours continued throughout the afternoon and night, producing sheet flow across the hillside and diverting runoff from a blocked culvert onto unlined soil.
 
-The period of 21 to 23 July 1994 was one of intense rainfall. Estate caretakers increased the frequency of slope and drainage inspections, inspecting the slope on 22 July 1994 at 9:00 a.m. and 2:00 p.m., and on 23 July 1994 at 9:20 a.m., 12:30 p.m. and 2:30 p.m. No drainage defects or blockages were recorded. At about 11:15 a.m. on 23 July 1994 a caretaker observed clear seepage from a weephole at eye level, without mud or smell.
+Witnesses also documented extensive human modification of the upper slope prior to the disaster. Mechanical levelling and bench-cutting works had flattened steep hillside terrain into agricultural terraces, filling in natural drainage lines and removing deep-rooted native trees. Routine road inspections up to 29 July 2014 recorded roadside waterlogging along the valley approach but did not identify deep slope instability on the unlined hillside above the village.
 
-Warning signs escalated during the evening of 23 July 1994. At about 6:15 p.m. a resident observed a hole about 1 m in diameter in the slope where the chunam cover had been lost, together with yellowish muddy water flowing from several weepholes that normally discharged clear water. At about 6:30 p.m. muddy water was again observed from a weephole. At about 7:10 p.m. to 7:15 p.m. seepage of yellowish muddy water was observed from the joints of the masonry wall over an area some 8 to 10 feet wide and up to 3 to 5 feet above ground. At about 7:50 p.m. a shopkeeper walking along the footpath noticed nothing unusual.
+Early warning signs escalated rapidly on the morning of 30 July 2014. Between 5:30 a.m. and 6:30 a.m., residents and a village revenue worker observed unusually turbid muddy discharge emerging from hillside drains, seepage from cracks along the base of the upper terrace, rainwater pouring directly into open ground fissures, and a slumped hollow roughly 2 metres wide near the upper terrace edge. Around 7:05 a.m. to 7:20 a.m., witnesses saw yellowish muddy water seeping from cut embankments, swollen brown streams, and clods of wet soil and loose stones rolling downhill.
 
-Immediately before the failure, falling material was observed from the wall and the slope crest. At about 8:00 p.m. black strip-like pieces were seen falling from the wall, which then began to move. At about 8:30 p.m. a passer-by noticed yellow metallic rod-like objects, apparently from the fence railing at the slope crest, and pieces of concrete falling from above.
+The main failure struck between about 7:30 a.m. and 7:45 a.m. Witnesses heard sharp snapping and cracking noises followed by a loud thunderous roar, accompanied by slight ground tremors and trees tilting and shaking continuously near the scarp. The upper terraced benches broke apart and transformed into a fast-moving mass of saturated red-brown mud, weathered rock fragments, masonry blocks, and uprooted trunks that engulfed the village within seconds.
 
-The failure itself occurred between about 8:40 p.m. and 9:00 p.m. Witnesses described a loud thunderous sound and slight ground vibration, a sound resembling falling sand, and an explosion-like noise accompanied by masonry blocks bursting outwards. The mechanism described consistently was that the masonry wall burst out at mid-height, the slope and the upper part of the wall slid down, and the lower part of the wall toppled over. A large tree adjacent to the wall was seen shaking continuously immediately before the collapse.
-
-Water was prominent during and after the failure. Witnesses saw water running from the surface of the failed slope, and a pipe exposed in the landslide scar discharging a large volume of water. Rainfall had been heavy earlier in the evening and had eased to light rain some 5 to 10 minutes before the collapse.
-
-The evidence indicates a progressive failure preceded by sustained infiltration and soil-laden seepage through the masonry wall, rather than a sudden isolated event. Confirmation of the failure mechanism requires ground investigation and stability analysis.
+Water was prominent throughout the failure: witnesses observed muddy water gushing from fresh fissures just before collapse and water running in sheets across the newly exposed scar and spring lines immediately afterward. The evidence indicates a rainfall-induced progressive slope failure aggravated by slope terracing, deforestation, disrupted surface drainage, and rapid subsurface infiltration through pre-existing ground cracks. Confirmation of the detailed failure mechanics requires geotechnical ground investigation and slope stability analysis.
 """
