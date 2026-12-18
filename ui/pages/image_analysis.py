@@ -48,9 +48,9 @@ from ui.theme import DEBRIS, SCAR, tokens
 #: which is what the geometry chain needs. They are listed first so the default
 #: selection runs the whole pipeline rather than stopping at a missing scar.
 _WITH_SCAR_AND_DEBRIS = (
-    "Joshimath_Slope_Landslide",
-    "Kedarnath_Cloudburst_Debris",
-    "Nilgiri_Ghat_Mudslide",
+    "Phakding_Himalayan_Slide",
+    "Amami_Urban_Slope_Failure",
+    "Kyoto_R477_Slope_Debris",
 )
 
 
