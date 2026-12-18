@@ -26,9 +26,11 @@ the output of one stage is the structured input of the next, and a human
 reviews the stages that require judgement. It is not an autonomous agent
 deciding its own goals; it is a designed workflow with checkpoints.
 
-**4. Which case studies does the paper use?**
-Kwun Lung Lau (Hong Kong, 23 July 1994) and Po Shan Road (1972). Both are in
-the bundled sample data as reconstructed witness reports.
+**4. Which case studies does the project use for sample data?**
+The paper evaluates Kwun Lung Lau (1994) and Po Shan Road (1972). For the
+bundled demonstration datasets, this repository provides reconstructed witness
+reports and real ERA5 rainfall series for **Malin Village (Pune, 30 July 2014)**
+and **Kotrupi (Mandi, 13 August 2017)**, plus openly licensed landslide photos.
 
 **5. What is your contribution versus the paper's?**
 The paper describes the method and reports results. This project is a complete,
@@ -81,11 +83,11 @@ optional in the UI and only runs in API Mode.
 
 **12. How do you know the summary isn't hallucinating?**
 Every sentence is verified against the chunk it cites, by lexical containment
-*and* embedding cosine similarity. On the bundled Kwun Lung Lau report the run
-checked 48 claims and found 48 supported — a 100 % support rate. Any
+*and* embedding cosine similarity. On the bundled Malin 2014 report the run
+checked 43 claims and found 43 supported — a 100 % support rate. Any
 unsupported line is annotated in place, not deleted, so a reviewer sees it.
 
-**13. Your ROUGE-1 was 0.2973. Isn't that bad?**
+**13. Your ROUGE-1 was 0.2455. Isn't that bad?**
 It is what honest ROUGE looks like against a paraphrased reference. ROUGE
 counts shared n-grams, so writing the same facts in different words is punished
 heavily. BERTScore on the same pair was 0.8413, which is the semantic view. The
@@ -111,7 +113,7 @@ reader to detect, so the code raises rather than invents.
 **17. How is OCR triggered?**
 Per page. If PyMuPDF extracts fewer than 40 characters from a page, that page
 is rasterised and passed to Tesseract. The bundled
-`KwunLungLau_1994_SCANNED_for_OCR_DEMO.pdf` has no text layer at all and
+`Malin_2014_SCANNED_for_OCR_DEMO.pdf` has no text layer at all and
 exercises this path end to end.
 
 **18. What is `strip_running_headers` for, and why only at page edges?**
@@ -175,7 +177,7 @@ ensemble executes and the app reports how many of the 30 actually succeeded.
 `V_d` is a product of several uncertain quantities, so its distribution is
 right-skewed and the mean sits above the mode. The median is the robust
 central estimate. Outliers beyond mean ± 3 SD are rejected first — on the
-verification run, 9,928 of 10,000 samples survived, with 72 rejected.
+verification run, 9,964 of 10,000 samples survived, with 36 rejected.
 
 ---
 
@@ -193,13 +195,12 @@ It is a gridded reanalysis, not a gauge. Distinct values appear only about
 lower than a nearby gauge. It is used because it is real, free and covers 1940
 onward — and every screen and the PDF state the limitation.
 
-**29. Your rainfall peak is after the landslide. Doesn't that undermine the
-result?**
-It is the result. For the 1994 window the largest daily total (46.9 mm) falls
-on 26 July, three days *after* the 23 July event, and the app says plainly that
-this peak did not trigger the landslide. The event-day total was 38.4 mm with a
-97.3 mm three-day antecedent — which is the figure that matters. A system that
-reported only confirming evidence would be useless for forensics.
+**29. How does the bundled rainfall sample relate to the Malin landslide?**
+For the 2014 Malin window, the ERA5 peak daily total (77.8 mm) falls on
+23 July, seven days before the 30 July event, followed by 75.1 mm on 29 July
+and 70.3 mm on the event day itself, giving a 192.5 mm three-day antecedent
+and 515.0 mm 14-day antecedent total. The app reports both the peak offset and
+antecedent totals directly from the data without cherry-picking.
 
 ---
 

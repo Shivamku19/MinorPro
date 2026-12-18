@@ -230,7 +230,7 @@ def build() -> Path:
     s = _blank(prs)
     _title(s, "From an unstructured report to attributable evidence", "module a · rag")
     _picture(s, SHOT / "03_retrieval.jpg", Inches(0.7), Inches(1.75), Inches(7.6), Inches(5.0))
-    _caption(s, "Top-K retrieval over the Kwun Lung Lau (1994) witness report",
+    _caption(s, "Top-K retrieval over the Malin (2014) witness report",
              Inches(0.7), Inches(6.78), Inches(7.6))
     _bullets(s, Inches(8.6), Inches(1.85), Inches(4.0), [
         ("7 pages → 33 chunks, 22 witnesses", True),
@@ -251,9 +251,9 @@ def build() -> Path:
     _picture(s, SHOT / "04_cited_summary.jpg", Inches(0.7), Inches(1.8), Inches(6.3), Inches(4.2))
     _caption(s, "Nine fixed sections, each line ending in [Witness N, Page P]",
              Inches(0.7), Inches(6.05), Inches(6.3))
-    _metric(s, Inches(7.4), Inches(1.9), Inches(2.5), "Claims checked", "48",
+    _metric(s, Inches(7.4), Inches(1.9), Inches(2.5), "Claims checked", "43",
             "lines in the summary")
-    _metric(s, Inches(10.1), Inches(1.9), Inches(2.5), "Supported", "48",
+    _metric(s, Inches(10.1), Inches(1.9), Inches(2.5), "Supported", "43",
             "traceable to cited evidence", OK)
     _metric(s, Inches(7.4), Inches(3.3), Inches(2.5), "Flagged", "0",
             "need manual review", SCAR)
@@ -271,11 +271,11 @@ def build() -> Path:
     # ---- 6. Module A — evaluation ---- #
     s = _blank(prs)
     _title(s, "Three metrics that disagree, usefully", "module a · evaluation")
-    _metric(s, Inches(0.7), Inches(1.85), Inches(2.8), "ROUGE-1 F1", "0.2973",
+    _metric(s, Inches(0.7), Inches(1.85), Inches(2.8), "ROUGE-1 F1", "0.2455",
             "lexical overlap, stemmed")
-    _metric(s, Inches(3.65), Inches(1.85), Inches(2.8), "ROUGE-2 F1", "0.1562",
+    _metric(s, Inches(3.65), Inches(1.85), Inches(2.8), "ROUGE-2 F1", "0.0935",
             "bigram overlap")
-    _metric(s, Inches(6.6), Inches(1.85), Inches(2.8), "ROUGE-L F1", "0.1574",
+    _metric(s, Inches(6.6), Inches(1.85), Inches(2.8), "ROUGE-L F1", "0.1224",
             "longest common subsequence")
     _metric(s, Inches(9.55), Inches(1.85), Inches(3.05), "BERTScore F1", "0.8413",
             "distilbert-base-uncased", OK)
@@ -336,14 +336,14 @@ def build() -> Path:
         ("V_d = A_pixel · s_v · s_h · H_d,ave · α        α = 1/sin(25°) = 2.3662",
          15, ACCENT, True),
     ], spacing=1.5)
-    _metric(s, Inches(0.7), Inches(3.5), Inches(2.85), "Scar height H_s", "73.4 m",
+    _metric(s, Inches(0.7), Inches(3.5), Inches(2.85), "Scar height H_s", "51.2 m",
             "from s_v", SCAR)
-    _metric(s, Inches(3.75), Inches(3.5), Inches(2.85), "Scar width W_s", "52.5 m",
+    _metric(s, Inches(3.75), Inches(3.5), Inches(2.85), "Scar width W_s", "24.6 m",
             "from s_h", SCAR)
-    _metric(s, Inches(6.8), Inches(3.5), Inches(2.85), "Avg debris depth", "35.36 m",
-            "F_d = 0.964", DEBRIS)
+    _metric(s, Inches(6.8), Inches(3.5), Inches(2.85), "Avg debris depth", "10.11 m",
+            "F_d = 0.395", DEBRIS)
     _metric(s, Inches(9.85), Inches(3.5), Inches(2.75), "Debris volume V_d",
-            "145,322 m³", "point estimate", DEBRIS)
+            "15,193 m³", "point estimate", DEBRIS)
     _bullets(s, Inches(0.7), Inches(5.15), Inches(11.9), [
         ("The reference object dominates the error budget.", True),
         ("H_d,ave itself contains s_v, so V_d scales with s_v²·s_h — a 10 % error in "
@@ -357,12 +357,12 @@ def build() -> Path:
     _title(s, "Uncertainty, and what we will not pretend to have",
            "module b · monte carlo")
     _figure_card(s, FIG / "volume_histogram.png", Inches(0.7), Inches(1.9), Inches(7.3), Inches(4.0))
-    _caption(s, "10,000 parametric samples; 9,928 valid, 72 rejected beyond mean ± 3 SD",
+    _caption(s, "10,000 parametric samples; 9,964 valid, 36 rejected beyond mean ± 3 SD",
              Inches(0.7), Inches(5.58), Inches(7.3))
-    _metric(s, Inches(8.3), Inches(1.95), Inches(4.3), "Median V_d", "144,714 m³",
+    _metric(s, Inches(8.3), Inches(1.95), Inches(4.3), "Median V_d", "15,075 m³",
             "best estimate", DEBRIS)
     _metric(s, Inches(8.3), Inches(3.4), Inches(4.3), "90 % confidence interval",
-            "101,750 – 203,392 m³", "from 9,928 valid samples")
+            "10,752 – 20,604 m³", "from 9,964 valid samples")
     _panel(s, Inches(8.3), Inches(4.85), Inches(4.3), Inches(2.0))
     _text(s, Inches(8.55), Inches(5.05), Inches(3.8), Inches(1.7), [
         ("No LLM ensemble exists here", 14, SCAR, True),
@@ -381,21 +381,20 @@ def build() -> Path:
     _title(s, "Rainfall context — including the inconvenient result",
            "module c · rainfall")
     _figure_card(s, FIG / "rainfall_series.png", Inches(0.7), Inches(1.85), Inches(7.4), Inches(3.6))
-    _caption(s, "Daily rainfall, 23 July 1994 ± 14 days, at the nearest resolved grid cell",
+    _caption(s, "Daily rainfall, 30 July 2014 ± 14 days, at the ERA5 grid cell @ Malin, Pune",
              Inches(0.7), Inches(5.58), Inches(7.4))
-    _metric(s, Inches(8.4), Inches(1.9), Inches(2.05), "Event day", "38.4 mm",
-            "23 Jul 1994", ACCENT, 19)
-    _metric(s, Inches(10.58), Inches(1.9), Inches(2.05), "3-day", "97.3 mm",
+    _metric(s, Inches(8.4), Inches(1.9), Inches(2.05), "Event day", "70.3 mm",
+            "30 Jul 2014", ACCENT, 19)
+    _metric(s, Inches(10.58), Inches(1.9), Inches(2.05), "3-day", "192.5 mm",
             "antecedent", SCAR, 19)
-    _metric(s, Inches(8.4), Inches(3.3), Inches(2.05), "14-day", "157.4 mm",
+    _metric(s, Inches(8.4), Inches(3.3), Inches(2.05), "14-day", "515.0 mm",
             "antecedent", ACCENT, 19)
-    _metric(s, Inches(10.58), Inches(3.3), Inches(2.05), "Window peak", "46.9 mm",
-            "26 Jul 1994", DEBRIS, 19)
+    _metric(s, Inches(10.58), Inches(3.3), Inches(2.05), "Window peak", "77.8 mm",
+            "23 Jul 2014", DEBRIS, 19)
     _panel(s, Inches(8.4), Inches(4.75), Inches(4.2), Inches(1.5))
     _text(s, Inches(8.65), Inches(4.95), Inches(3.7), Inches(1.2), [
-        ("The peak came after the event", 14, SCAR, True),
-        ("The largest daily total falls three days after the landslide, so the app "
-         "states plainly that it did not trigger it.", 11.5, MUTED, False),
+        ("Sustained monsoon saturation", 14, SCAR, True),
+        ("Peak rainfall fell 7 days prior, followed by 75.1 mm on 29 July and 70.3 mm on 30 July.", 11.5, MUTED, False),
     ], spacing=1.2)
     _bullets(s, Inches(0.7), Inches(5.95), Inches(7.4), [
         ("The paper uses Hong Kong CSDI raingauge records, which have no open "

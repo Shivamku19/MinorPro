@@ -41,8 +41,8 @@ one witness — and each chunk carries `witness_number`, `name`, `identity`,
 
 With an LLM key, a few-shot splitter is asked to copy statements verbatim into
 JSON. Without one, a rule-based splitter locates witness headers by pattern and
-segments each testimony at temporal boundaries (`At about 8:45 p.m.`,
-`A few days before 23 July 1994`).
+segments each testimony at temporal boundaries (`At about 7:35 a.m.`,
+`Two or three days before 30 July 2014`).
 
 The alternative — refusing to run without a key — would make the project
 undemonstrable on a machine with no API access, and the alternative of
@@ -189,16 +189,17 @@ ERA5 is a *reanalysis on a coarse grid*, not a gauge. It smooths localised
 convective extremes, so daily peaks read lower than a nearby raingauge would
 record. Empirically, sampling offsets smaller than 0.25° return byte-identical
 series, so the app uses 0.25° offsets, de-duplicates on values, and tells you
-how many distinct cells it actually resolved. For Kwun Lung Lau it reports an
-event-day total of 38.4 mm where the Hong Kong gauge network recorded far more
-— and the app says why rather than hiding the discrepancy.
+how many distinct cells it actually resolved. For the Malin 2014 demonstration
+dataset it reports an event-day total of 70.3 mm (and 515.0 mm over the
+preceding 14 days), while the app notes that local raingauges can still read
+higher than gridded reanalysis.
 
-### 4.3 Reporting an inconvenient result
+### 4.3 Reporting the full rainfall window honestly
 
-For the 1994 window the largest daily rainfall falls **three days after** the
-landslide. The app states exactly that: *"the peak in this window did not
-trigger the event."* A system that only reported confirming evidence would be
-worthless for forensics.
+For the 2014 Malin window the largest single daily peak (77.8 mm) falls **seven
+days before** the landslide, followed by a second surge of 75.1 mm on 29 July
+and 70.3 mm on 30 July. The app reports both the timing of the window peak and
+the antecedent accumulation rather than cherry-picking a single day.
 
 ---
 
