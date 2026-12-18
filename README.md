@@ -197,9 +197,9 @@ brew install tesseract poppler          # macOS
 ```
 
 ```bash
-cd ~/Desktop/landslide-investigation-ai
-python3.12 -m venv .venv
-source .venv/bin/activate
+cd landslide-investigation-ai
+python -m venv .venv
+source .venv/bin/activate   # On Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
@@ -283,36 +283,11 @@ application:
 
 ---
 
-## 13. Sample outputs
+## 13. Sample baseline results (Local Mode)
 
-Produced by the running application, not drawn by hand:
+Running the full pipeline on the bundled demonstration datasets in Local Mode produces:
 
-| Path | What it is |
-|---|---|
-| `outputs/landslide_investigation_report_*.pdf` | the consolidated 11-page investigation report from a complete Local-Mode run |
-| `assets/figures/` | similarity curve, segmentation overlay, volume histogram, rainfall series — regenerate with `.venv/bin/python -m scripts.make_demo_assets` |
-| `assets/screenshots/` | the application itself, page by page |
-| `Landslide_Investigation_AI_Presentation.pptx` | 12-slide deck built from those figures — regenerate with `.venv/bin/python -m scripts.make_slides` |
-
-Headline numbers from that run (Local Mode, bundled samples):
-
-* 7 pages → 33 chunks → 22 witnesses; Top-10 retrieval, best cosine 0.565
-* 43 summary claims checked, 43 supported — 100 % support rate
-* ROUGE-1 0.2455 / ROUGE-2 0.0935 / ROUGE-L 0.1224 (BERTScore F1 computed when HuggingFace model cache is enabled)
-* LLM-as-a-judge: **unavailable** — no API key, reported rather than simulated
-* Segmentation (`Phakding_Himalayan_Slide.jpg`): 3 instances, scar 0.66, debris 0.78, debris mask 1,781,005 px
-* Geometry: H_s 51.2 m, W_s 24.6 m, H_d,ave 10.11 m, V_d 15,193 m³ (α = 2.3662)
-* Monte Carlo (**parametric**, not the paper's LLM ensemble): median 15,075 m³,
-  90 % CI 10,752 – 20,604 m³, 9,964 valid samples of 10,000, 36 outliers rejected
-* Rainfall (ERA5, Malin 2014): event day 70.3 mm, 3-day 192.5 mm, 14-day 515.0 mm,
-  window peak 77.8 mm on 23 July — **seven days before** the landslide
-
-## 14. Documentation map
-
-| File | Contents |
-|---|---|
-| `README.md` | this file |
-| `PROJECT_EXPLANATION.md` | why each design decision was taken, in depth |
-| `VIVA_QA.md` | 30 examination questions with answers |
-| `DEMO_GUIDE.md` | step-by-step demonstration script |
-| `Landslide_Investigation_AI_Presentation.pptx` | the 12-slide deck |
+* **Module A (Malin 2014 report):** 7 pages → 33 chunks → 22 witnesses; Top-10 retrieval (best cosine `0.565`), 43/43 summary claims supported (`100%` support rate), ROUGE-1 `0.2455` / ROUGE-2 `0.0935` / ROUGE-L `0.1224`
+* **Module B (`Phakding_Himalayan_Slide.jpg`):** 3 instances (scar `0.66`, debris `0.78`, debris mask `1,781,005 px`), `H_s = 51.2 m`, `W_s = 24.6 m`, `H_d,ave = 10.11 m`, `V_d = 15,193 m³` (`α = 2.3662`); parametric Monte Carlo median `15,075 m³` (`90% CI: 10,752 – 20,604 m³`, `9,964/10,000` valid samples)
+* **Module C (ERA5, Malin 2014):** event day `70.3 mm`, 3-day antecedent `192.5 mm`, 14-day antecedent `515.0 mm`, window peak `77.8 mm` on 23 July 2014
+* **Module D:** consolidated investigation PDF written to `outputs/landslide_investigation_report_*.pdf`
