@@ -48,8 +48,8 @@ either mode."
 
 ## 2 · Witness Report Analysis (3–4 minutes)
 
-1. Leave the bundled report selected and click **Process sample report**.
-   → *7 pages, 9,375 characters, PyMuPDF + pdfplumber*, **33 chunks**.
+1. Leave the bundled report (`Malin_2014_WitnessReport_DEMO.pdf`) selected and click **Use sample**.
+   → *7 pages, 10,149 characters, PyMuPDF + pdfplumber*, **33 chunks**.
    Point out the note: *"Removed 2 repeated running header/footer line(s)"* —
    that is a real bug this code fixes, not decoration.
 
@@ -73,13 +73,13 @@ either mode."
 5. Click **Generate summary**. Nine sections, every line ending in
    `[Witness N, Page P]`.
 
-6. **Verification** tab → *48 claims checked, 48 supported, 100 % support rate*.
+6. **Verification** tab → *43 claims checked, 43 supported, 100 % support rate*.
    **Say:** "Each sentence is checked back against the chunk it cites, both
    lexically and by embedding similarity. Unsupported lines get flagged in
    place rather than quietly deleted."
 
-7. **Evaluation** tab → **Run evaluation** →
-   ROUGE-1 ≈ 0.297, ROUGE-2 ≈ 0.156, ROUGE-L ≈ 0.157, BERTScore F1 ≈ 0.841.
+7. **Evaluation** tab → **Score this timeline** →
+   ROUGE-1 ≈ 0.246, ROUGE-2 ≈ 0.094, ROUGE-L ≈ 0.122 (plus BERTScore when enabled).
    **Say:** "ROUGE punishes paraphrase, BERTScore measures meaning — that gap
    is exactly what you'd expect. And the LLM judge is reported as
    *unavailable* here, because there's no key. It is never simulated."
@@ -92,8 +92,8 @@ either mode."
 
 ## 3 · Landslide Image Analysis (3–4 minutes)
 
-1. Click **Segment sample image** (Dharan, Nepal).
-   → 3 instances; scar 0.84, debris 0.58; debris mask **694,749 px**.
+1. Click **Use sample** on `Phakding_Himalayan_Slide.jpg` (Phakding, Nepal).
+   → 3 instances; scar 0.66, debris 0.78; debris mask **1,781,005 px**.
    Point at the badge: **Fine-tuned landslide YOLOv8n-Seg**.
    **Say:** "These are the paper authors' own weights, with the classes
    `landslide scar` and `landslide debris`. A generic YOLO would be useless
@@ -117,15 +117,15 @@ either mode."
 
    | | Vertical | Horizontal |
    |---|---|---|
-   | Name | `Mature tree on the slope (field estimate)` | `Road lane width at the toe (field estimate)` |
-   | Size | 10.0 m (8–12) | 3.5 m (3–4) |
-   | Box | x1 600, y1 1500, x2 700, y2 1700 | x1 400, y1 1950, x2 470, y2 1990 |
+   | Name | `Pine tree at upper scarp crest (field estimate)` | `Mountain footpath width at slope toe (field estimate)` |
+   | Size | 14.0 m (11–17) | 2.2 m (1.8–2.6) |
+   | Box | x1 840, y1 20, x2 1140, y2 560 | x1 160, y1 1420, x2 320, y2 1480 |
 
    Both appear in **Active reference objects** with a `manual input` badge, and
    the boxes are drawn on the photograph.
 
 5. **Compute geometry** →
-   `H_s ≈ 73.4 m`, `W_s ≈ 52.5 m`, `H_d,ave ≈ 35.4 m`, `V_d ≈ 145,322 m³`,
+   `H_s ≈ 51.2 m`, `W_s ≈ 24.6 m`, `H_d,ave ≈ 10.1 m`, `V_d ≈ 15,193 m³`,
    correction factor **2.3662**.
    Open **Full calculation trace** — ten rows, each with the formula, the
    substituted numbers and the result.
@@ -133,8 +133,8 @@ either mode."
 6. **Run Monte Carlo simulation.** Read the yellow box aloud first:
    *"No genuine LLM ensemble exists in this session, so the paper's 30-response
    ensemble cannot be reproduced."*
-   → median **≈ 144,711 m³**, 90 % CI **≈ 101,748 – 203,389 m³**, from
-   **9,928 valid samples of 10,000** with 72 outliers rejected.
+   → median **≈ 15,075 m³**, 90 % CI **≈ 10,752 – 20,604 m³**, from
+   **9,964 valid samples of 10,000** with 36 outliers rejected.
    **Say:** "The headline is the median, not the mean, because a product of
    uncertain quantities is right-skewed. And this is labelled *parametric*
    everywhere — it is not the paper's LLM ensemble, and the app will not let
@@ -144,27 +144,25 @@ either mode."
 
 ## 4 · Rainfall Analysis (2 minutes)
 
-1. Location is pre-filled as `Kwun Lung Lau, Hong Kong`, date `1994-07-23`.
+1. Location is pre-filled as `Malin, Pune, Maharashtra, India`, date `2014-07-30`.
    **Say:** "In a full run these come from the Module A summary; the paper puts
    a human review step right here, so they stay editable."
 
-2. **Geocode the location** → 22.280177, 114.127386, matched to
-   **觀龍樓 Kwun Lung Lau**, with the map.
+2. **Geocode and fetch** (or load the bundled `malin_2014_era5_daily.csv`) →
+   19.1611, 73.6883, matched to **Malin, Ambegaon, Pune**, with the grid coordinates.
 
 3. Read the **data source policy** box: CSV upload (faithful), live ERA5
-   (real but coarse), cached samples. **Say:** "The paper uses Hong Kong CSDI,
-   which has no open API. We never synthesise a rainfall value."
+   (real but coarse), cached samples. **Say:** "The paper uses regional raingauge
+   records, which are rarely exposed via a key-free API. We never synthesise a rainfall value."
 
 4. **Retrieve ERA5 rainfall** →
-   event day **38.4 mm**, 3-day antecedent **97.3 mm**, window peak
-   **46.9 mm on 26 July 1994**, three ERA5 cells resolved from five requested
-   sample points.
+   event day **70.3 mm**, 3-day antecedent **192.5 mm**, 14-day antecedent
+   **515.0 mm**, window peak **77.8 mm on 23 July 2014**.
 
 5. Scroll to **Findings** and read the third bullet aloud:
-   *"The largest daily rainfall fell 3 days AFTER the landslide, so the peak in
-   this window did not trigger the event."*
-   **Say:** "That is the inconvenient result, reported as-is. A forensic tool
-   that only showed confirming evidence would be worthless."
+   *"The largest daily rainfall in the window is 7 day(s) from the event..."*
+   **Say:** "The 14-day antecedent accumulation of 515 mm plus 70.3 mm on the day
+   itself shows sustained monsoon saturation leading directly into failure."
 
 ---
 

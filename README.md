@@ -177,7 +177,7 @@ Every output in the UI and in the PDF carries a provenance badge:
 |---|---|---|
 | `models/landslide_yolov8n_seg.pt` | Fine-tuned YOLOv8n-Seg, classes `landslide scar` / `landslide debris` | **The authors' released weights** (Horace-Lo/landslide-image-segmentation) |
 | `models/yolov8n.pt` | COCO-pretrained detector | Ultralytics |
-| `datasets/sample_witness_reports/*.pdf` | Kwun Lung Lau (1994) and Po Shan Road (1972) witness reports | **Written for this project** from publicly documented observations. Not original transcripts; names are fictitious. Stated on the cover page of each PDF. |
+| `datasets/sample_witness_reports/*.pdf` | Malin (2014) and Kotrupi (2017) witness reports | **Written for this project** from publicly documented observations. Not original transcripts; names are fictitious. Stated on the cover page of each PDF. |
 | `datasets/sample_witness_reports/*_SCANNED_for_OCR_DEMO.pdf` | The same report rasterised with no text layer | Generated, to exercise the OCR path |
 | `datasets/sample_landslide_images/*.jpg` | Four real landslide photographs | Wikimedia Commons, openly licensed — see `ATTRIBUTION.csv` |
 | `datasets/sample_rainfall_data/*.csv` | Daily rainfall, ±14 days around each event | **Real** Open-Meteo ERA5 reanalysis responses, cached |
@@ -296,16 +296,16 @@ Produced by the running application, not drawn by hand:
 
 Headline numbers from that run (Local Mode, bundled samples):
 
-* 7 pages → 33 chunks → 22 witnesses; Top-10 retrieval, best cosine 0.593
-* 48 summary claims checked, 48 supported — 100 % support rate
-* ROUGE-1 0.2973 / ROUGE-2 0.1562 / ROUGE-L 0.1574; BERTScore F1 0.8413 (distilbert-base-uncased)
+* 7 pages → 33 chunks → 22 witnesses; Top-10 retrieval, best cosine 0.565
+* 43 summary claims checked, 43 supported — 100 % support rate
+* ROUGE-1 0.2455 / ROUGE-2 0.0935 / ROUGE-L 0.1224 (BERTScore F1 computed when HuggingFace model cache is enabled)
 * LLM-as-a-judge: **unavailable** — no API key, reported rather than simulated
-* Segmentation: 3 instances, scar 0.84, debris 0.58, debris mask 694,749 px
-* Geometry: H_s 73.4 m, W_s 52.5 m, H_d,ave 35.36 m, V_d 145,322 m³ (α = 2.3662)
-* Monte Carlo (**parametric**, not the paper's LLM ensemble): median 144,714 m³,
-  90 % CI 101,750 – 203,392 m³, 9,928 valid samples of 10,000, 72 outliers rejected
-* Rainfall (ERA5): event day 38.4 mm, 3-day 97.3 mm, 14-day 157.4 mm,
-  window peak 46.9 mm on 26 July — **three days after** the landslide
+* Segmentation (`Phakding_Himalayan_Slide.jpg`): 3 instances, scar 0.66, debris 0.78, debris mask 1,781,005 px
+* Geometry: H_s 51.2 m, W_s 24.6 m, H_d,ave 10.11 m, V_d 15,193 m³ (α = 2.3662)
+* Monte Carlo (**parametric**, not the paper's LLM ensemble): median 15,075 m³,
+  90 % CI 10,752 – 20,604 m³, 9,964 valid samples of 10,000, 36 outliers rejected
+* Rainfall (ERA5, Malin 2014): event day 70.3 mm, 3-day 192.5 mm, 14-day 515.0 mm,
+  window peak 77.8 mm on 23 July — **seven days before** the landslide
 
 ## 14. Documentation map
 
