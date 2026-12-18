@@ -48,7 +48,7 @@ def _write(name: str, data: bytes | None) -> None:
 
 def module_a() -> None:
     print("Module A — retrieval similarity curve")
-    doc = parse_any(SAMPLES / "sample_witness_reports" / "Shimla_1994_WitnessReport_DEMO.pdf")
+    doc = parse_any(SAMPLES / "sample_witness_reports" / "Malin_2014_WitnessReport_DEMO.pdf")
     chunks, engine, _ = build_chunks(doc, LLMClient(), prefer_llm=True)
     print(f"  {doc.page_count} pages, {len(chunks)} chunks via the {engine} splitter")
 
@@ -65,21 +65,21 @@ def module_a() -> None:
 def module_b() -> tuple[object, object]:
     print("Module B — segmentation overlay, geometry and Monte Carlo")
     settings = get_settings()
-    image = SAMPLES / "sample_landslide_images" / "Joshimath_Slope_Landslide.jpg"
+    image = SAMPLES / "sample_landslide_images" / "Phakding_Himalayan_Slide.jpg"
     seg = segment_image(str(image), conf=settings.yolo_conf)
     print(f"  {len(seg.detections)} instance(s): "
           + ", ".join(f"{d.class_name} {d.confidence:.2f}" for d in seg.detections))
 
     vertical = ReferenceObject(
-        role="vertical", name="Mature tree on the slope (field estimate)",
-        bbox=(600.0, 1500.0, 700.0, 1700.0), dimension_m=10.0,
-        dimension_low=8.0, dimension_high=12.0, confidence=10.0,
+        role="vertical", name="Pine tree at upper scarp crest (field estimate)",
+        bbox=(840.0, 20.0, 1140.0, 560.0), dimension_m=14.0,
+        dimension_low=11.0, dimension_high=17.0, confidence=10.0,
         reasoning="Entered manually by the engineer.", source="manual",
     )
     horizontal = ReferenceObject(
-        role="horizontal", name="Road lane width at the toe (field estimate)",
-        bbox=(400.0, 1950.0, 470.0, 1990.0), dimension_m=3.5,
-        dimension_low=3.0, dimension_high=4.0, confidence=10.0,
+        role="horizontal", name="Mountain footpath width at slope toe (field estimate)",
+        bbox=(160.0, 1420.0, 320.0, 1480.0), dimension_m=2.2,
+        dimension_low=1.8, dimension_high=2.6, confidence=10.0,
         reasoning="Entered manually by the engineer.", source="manual",
     )
 
@@ -120,9 +120,9 @@ def module_b() -> tuple[object, object]:
 
 def module_c() -> None:
     print("Module C — rainfall time series")
-    csv = SAMPLES / "sample_rainfall_data" / "shimla_1994_era5_daily.csv"
+    csv = SAMPLES / "sample_rainfall_data" / "malin_2014_era5_daily.csv"
     bundle = load_rainfall_csv(csv, source_label="cached Open-Meteo ERA5 sample")
-    event = date(1994, 7, 23)
+    event = date(2014, 7, 30)
     for line in summarise_rainfall(bundle, event):
         print(f"  - {line}")
     _write("rainfall_series.png", rainfall_chart_png(bundle, event))
