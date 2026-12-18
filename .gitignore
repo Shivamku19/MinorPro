@@ -20,7 +20,15 @@ outputs/
 # OS
 .DS_Store
 
-# Deliverables (kept local)
+# Deliverables and local IDE/presentation artefacts (kept local)
 *.pptx
 *.docx
 .streamlit/secrets.toml
+.claude/
+DEMO_GUIDE.md
+VIVA_QA.md
+PROJECT_EXPLANATION.md
+assets/figures/
+assets/screenshots/
+scripts/make_demo_assets.py
+scripts/make_slides.py
