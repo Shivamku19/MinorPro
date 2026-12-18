@@ -14,7 +14,7 @@ from core.source_attribution import lexical_support, verify_summary
 from core.summarizer import DEFAULT_QUERY, summarise_deterministic
 from core.vector_store import VectorStore
 
-SAMPLE = SAMPLE_REPORTS_DIR / "Shimla_1994_WitnessReport_DEMO.pdf"
+SAMPLE = SAMPLE_REPORTS_DIR / "Malin_2014_WitnessReport_DEMO.pdf"
 
 pytestmark = pytest.mark.skipif(
     not SAMPLE.exists(), reason="run `python scripts/make_sample_data.py` first"
@@ -102,9 +102,9 @@ def test_retrieval_returns_requested_number_and_is_ranked(retriever):
 
 def test_retrieval_is_semantically_targeted(retriever):
     """A seepage question should surface seepage testimony."""
-    results = retriever.retrieve("Was water seepage reported from the wall?", top_k=5)
+    results = retriever.retrieve("Was water seepage reported from the slope?", top_k=5)
     text = " ".join(r.chunk.statement.lower() for r in results)
-    assert "seep" in text or "muddy water" in text or "weephole" in text
+    assert "seep" in text or "muddy water" in text or "discharging" in text
 
 
 def test_score_all_covers_every_chunk(retriever, chunks):
@@ -126,7 +126,7 @@ def test_bm25_is_literal_and_collapses_on_paraphrase(chunks):
     paraphrase = bm.score_all("subsurface hydraulic egress precursory deformation phenomena")
     assert (paraphrase <= 1e-9).mean() > 0.9
 
-    literal = bm.score_all("muddy water weephole masonry wall")
+    literal = bm.score_all("muddy water fissure terraced slope")
     assert literal.max() > 0.0
     # The literal query discriminates; the paraphrase cannot.
     assert literal.max() > paraphrase.max()
@@ -182,7 +182,7 @@ def test_every_substantive_claim_carries_a_citation(retriever):
 def test_summary_identifies_the_event_date(retriever):
     s = summarise_deterministic(retriever.retrieve(DEFAULT_QUERY, top_k=11))
     assert s.event_date is not None
-    assert s.event_date.year == 1994 and s.event_date.month == 7
+    assert s.event_date.year == 2014 and s.event_date.month == 7
 
 
 def test_empty_evidence_produces_an_honest_message():
@@ -243,7 +243,7 @@ def test_evaluation_without_reference_reports_not_computed(retriever):
 
 def test_evaluation_with_reference_computes_rouge(retriever):
     s = summarise_deterministic(retriever.retrieve(DEFAULT_QUERY, top_k=8))
-    ref = (SAMPLE_REPORTS_DIR / "Shimla_1994_REFERENCE_SUMMARY.txt").read_text()
+    ref = (SAMPLE_REPORTS_DIR / "Malin_2014_REFERENCE_SUMMARY.txt").read_text()
     report = evaluate_summary(s.markdown, reference=ref, client=None, enable_bertscore=False)
     assert report.reference_used
     assert all(m.available and 0.0 <= m.value <= 1.0 for m in report.rouge)

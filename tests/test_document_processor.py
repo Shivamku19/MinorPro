@@ -15,8 +15,8 @@ from core.semantic_chunker import (
     split_sentences,
 )
 
-SAMPLE = SAMPLE_REPORTS_DIR / "Shimla_1994_WitnessReport_DEMO.pdf"
-SCANNED = SAMPLE_REPORTS_DIR / "Shimla_1994_SCANNED_for_OCR_DEMO.pdf"
+SAMPLE = SAMPLE_REPORTS_DIR / "Malin_2014_WitnessReport_DEMO.pdf"
+SCANNED = SAMPLE_REPORTS_DIR / "Malin_2014_SCANNED_for_OCR_DEMO.pdf"
 
 pytestmark = pytest.mark.skipif(
     not SAMPLE.exists(), reason="run `python scripts/make_sample_data.py` first"
@@ -113,7 +113,7 @@ def test_witness_header_is_not_embedded_in_the_statement():
     doc = parse_pdf(SAMPLE)
     for c in chunk_deterministic(doc):
         assert not c.statement.startswith("WITNESS ")
-        assert ", local resident At about" not in c.statement
+        assert ", surviving resident At about" not in c.statement
 
 
 def test_page_footer_text_does_not_leak_into_statements():

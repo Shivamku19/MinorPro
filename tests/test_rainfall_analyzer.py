@@ -18,16 +18,16 @@ from core.rainfall_analyzer import (
 
 def test_extract_event_metadata_and_date_window():
     meta = extract_event_metadata_deterministic(
-        "The landslide occurred near Shimla Hill on 12 August 2023 after heavy rain."
+        "The landslide occurred near Malin Village on 30 July 2014 after heavy rain."
     )
-    assert meta.event_date == date(2023, 8, 12)
-    assert meta.location == "Shimla Hill"
+    assert meta.event_date == date(2014, 7, 30)
+    assert meta.location == "Malin Village"
 
-    start, end = build_date_window(date(2023, 8, 12), days=14)
-    assert start == date(2023, 7, 29)
-    assert end == date(2023, 8, 26)
+    start, end = build_date_window(date(2014, 7, 30), days=14)
+    assert start == date(2014, 7, 16)
+    assert end == date(2014, 8, 13)
     with pytest.raises(ValueError):
-        build_date_window(date(2023, 8, 12), days=0)
+        build_date_window(date(2014, 7, 30), days=0)
 
 
 def test_load_rainfall_csv_and_find_peaks():
