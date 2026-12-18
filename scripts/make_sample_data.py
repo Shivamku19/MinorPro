@@ -1,10 +1,10 @@
 """Generate the demonstration datasets shipped with the project.
 
 Creates:
-  * Two searchable witness-report PDFs (Kwun Lung Lau 1994, Po Shan Road 1972).
+  * Two searchable witness-report PDFs (Malin 2014, Kotrupi 2017).
   * One *scanned* (image-only) PDF to exercise the OCR path.
   * A reference summary used by the ROUGE / BERTScore evaluation.
-  * A rainfall CSV downloaded from the Open-Meteo ERA5 archive (real data).
+  * Two rainfall CSVs downloaded from the Open-Meteo ERA5 archive (real data).
 
 Run:  python scripts/make_sample_data.py
 """
@@ -18,11 +18,11 @@ sys.path.insert(0, str(ROOT))
 
 from config.settings import SAMPLE_RAINFALL_DIR, SAMPLE_REPORTS_DIR  # noqa: E402
 from scripts.witness_data import (  # noqa: E402
-    KWUN_LUNG_LAU_HEADER,
-    KWUN_LUNG_LAU_REFERENCE_SUMMARY,
-    KWUN_LUNG_LAU_WITNESSES,
-    PO_SHAN_HEADER,
-    PO_SHAN_WITNESSES,
+    KOTRUPI_2017_HEADER,
+    KOTRUPI_2017_WITNESSES,
+    MALIN_2014_HEADER,
+    MALIN_2014_REFERENCE_SUMMARY,
+    MALIN_2014_WITNESSES,
 )
 
 
@@ -80,7 +80,7 @@ def build_report_pdf(path: Path, header: str, witnesses, witnesses_per_page: int
     doc.build(story, onFirstPage=footer, onLaterPages=footer)
 
 
-def build_scanned_pdf(source_pdf: Path, out_pdf: Path, pages: int = 2, dpi: int = 160) -> None:
+def build_scanned_pdf(source_pdf: Path, out_pdf: Path, pages: int = 3, dpi: int = 160) -> None:
     """Rasterise the first pages of a PDF so there is no text layer (OCR demo)."""
     import fitz
 
@@ -97,7 +97,13 @@ def build_scanned_pdf(source_pdf: Path, out_pdf: Path, pages: int = 2, dpi: int 
 
 
 def fetch_rainfall_csv(
-    out_csv: Path, lat: float, lon: float, start: str, end: str, label: str
+    out_csv: Path,
+    lat: float,
+    lon: float,
+    start: str,
+    end: str,
+    label: str,
+    timezone: str = "Asia/Kolkata",
 ) -> bool:
     """Download real ERA5 daily precipitation from the Open-Meteo archive."""
     import csv
@@ -108,7 +114,7 @@ def fetch_rainfall_csv(
     params = urllib.parse.urlencode({
         "latitude": lat, "longitude": lon,
         "start_date": start, "end_date": end,
-        "daily": "precipitation_sum", "timezone": "Asia/Hong_Kong",
+        "daily": "precipitation_sum", "timezone": timezone,
     })
     url = f"https://archive-api.open-meteo.com/v1/archive?{params}"
     req = urllib.request.Request(url, headers={"User-Agent": "landslide-investigation-ai/1.0"})
@@ -137,30 +143,30 @@ def fetch_rainfall_csv(
 
 def main() -> None:
     print("Building demonstration witness reports...")
-    klh = SAMPLE_REPORTS_DIR / "Shimla_1994_WitnessReport_DEMO.pdf"
-    build_report_pdf(klh, KWUN_LUNG_LAU_HEADER, KWUN_LUNG_LAU_WITNESSES)
-    print(f"  + {klh.name}")
+    malin = SAMPLE_REPORTS_DIR / "Malin_2014_WitnessReport_DEMO.pdf"
+    build_report_pdf(malin, MALIN_2014_HEADER, MALIN_2014_WITNESSES)
+    print(f"  + {malin.name}")
 
-    psr = SAMPLE_REPORTS_DIR / "Munnar_1972_WitnessReport_DEMO.pdf"
-    build_report_pdf(psr, PO_SHAN_HEADER, PO_SHAN_WITNESSES, witnesses_per_page=3)
-    print(f"  + {psr.name}")
+    kotrupi = SAMPLE_REPORTS_DIR / "Kotrupi_2017_WitnessReport_DEMO.pdf"
+    build_report_pdf(kotrupi, KOTRUPI_2017_HEADER, KOTRUPI_2017_WITNESSES, witnesses_per_page=3)
+    print(f"  + {kotrupi.name}")
 
-    scanned = SAMPLE_REPORTS_DIR / "Shimla_1994_SCANNED_for_OCR_DEMO.pdf"
-    build_scanned_pdf(klh, scanned, pages=3)
+    scanned = SAMPLE_REPORTS_DIR / "Malin_2014_SCANNED_for_OCR_DEMO.pdf"
+    build_scanned_pdf(malin, scanned, pages=3)
     print(f"  + {scanned.name} (image-only, exercises the OCR path)")
 
-    ref = SAMPLE_REPORTS_DIR / "Shimla_1994_REFERENCE_SUMMARY.txt"
-    ref.write_text(KWUN_LUNG_LAU_REFERENCE_SUMMARY, encoding="utf-8")
+    ref = SAMPLE_REPORTS_DIR / "Malin_2014_REFERENCE_SUMMARY.txt"
+    ref.write_text(MALIN_2014_REFERENCE_SUMMARY, encoding="utf-8")
     print(f"  + {ref.name} (reference text for ROUGE / BERTScore)")
 
     print("Downloading real ERA5 rainfall data (Open-Meteo archive)...")
     fetch_rainfall_csv(
-        SAMPLE_RAINFALL_DIR / "shimla_1994_era5_daily.csv",
-        22.280177, 114.1273863, "1994-07-09", "1994-08-06", "ERA5 grid @ Shimla",
+        SAMPLE_RAINFALL_DIR / "malin_2014_era5_daily.csv",
+        19.1611, 73.6883, "2014-07-16", "2014-08-13", "ERA5 grid @ Malin, Pune",
     )
     fetch_rainfall_csv(
-        SAMPLE_RAINFALL_DIR / "munnar_1972_era5_daily.csv",
-        22.2755, 114.1480, "1972-06-04", "1972-07-02", "ERA5 grid @ Munnar",
+        SAMPLE_RAINFALL_DIR / "kotrupi_2017_era5_daily.csv",
+        31.9129, 76.8922, "2017-07-30", "2017-08-27", "ERA5 grid @ Kotrupi, Mandi",
     )
     print("Done.")
 
