@@ -17,9 +17,8 @@ through an open, key-free HTTP API, so this project offers:
      optional ``station``.
   2. **Open-Meteo ERA5 archive** - a live, free, key-free reanalysis archive
      covering 1940 to the present. This is real data, but it is *reanalysis on
-     a coarse grid*, which smooths localised convective extremes: for the
-     Kwun Lung Lau event it reports a far lower daily peak than the Hong Kong
-     raingauge network did. The app states this wherever ERA5 data is shown.
+     a coarse grid*, which smooths localised convective extremes compared with
+     a nearby raingauge. The app states this wherever ERA5 data is shown.
   3. **Bundled sample CSVs** - cached ERA5 responses, for offline demos.
 
 No rainfall value is ever synthesised.
