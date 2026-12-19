@@ -133,56 +133,68 @@ def _simulate(
     ci_level: float,
     reject_sigma: float,
 ) -> MonteCarloResult:
-    n = len(sv_samples)
-    heights, widths, h_avgs, volumes = [], [], [], []
-    sv_keep, sh_keep = [], []
-    invalid = 0
+    sv_arr = np.asarray(sv_samples, dtype=float)
+    sh_arr = np.asarray(sh_samples, dtype=float)
+    scar_arr = np.asarray(scar_bboxes, dtype=float)
 
-    for i in range(n):
-        sv, sh = float(sv_samples[i]), float(sh_samples[i])
-        if not (np.isfinite(sv) and np.isfinite(sh)) or sv <= 0 or sh <= 0:
-            invalid += 1
-            continue
-        sx1, sy1, sx2, sy2 = (float(v) for v in scar_bboxes[i])
-        if sy2 <= sy1 or sx2 <= sx1:
-            invalid += 1
-            continue
+    n = len(sv_arr)
+    if n == 0:
+        empty = np.array([], dtype=float)
+        return MonteCarloResult(
+            mode=mode,
+            n_requested=n_requested,
+            n_valid=0,
+            n_rejected_invalid=0,
+            n_rejected_outlier=0,
+            scar_height=Distribution("Scar height H_s", "m", empty),
+            scar_width=Distribution("Scar width W_s", "m", empty),
+            debris_height_avg=Distribution("Average debris height H_d,ave", "m", empty),
+            debris_volume=Distribution("Debris volume V_d", "m3", empty),
+            s_v=Distribution("Vertical pixel scale s_v", "m/px", empty),
+            s_h=Distribution("Horizontal pixel scale s_h", "m/px", empty),
+            ci_level=ci_level,
+            notes=notes,
+        )
 
-        h_s = (sy2 - sy1) * sv
-        w_s = (sx2 - sx1) * sh
+    sx1 = scar_arr[:, 0]
+    sy1 = scar_arr[:, 1]
+    sx2 = scar_arr[:, 2]
+    sy2 = scar_arr[:, 3]
 
-        if debris_bboxes is None:
-            fraction = 0.0
-        else:
-            try:
-                fraction, _ = debris_movement_fraction(
-                    (sx1, sy1, sx2, sy2), tuple(float(v) for v in debris_bboxes[i])  # type: ignore[arg-type]
-                )
-            except GeometryError:
-                invalid += 1
-                continue
-            if fraction <= 0:
-                invalid += 1
-                continue
+    valid = (
+        np.isfinite(sv_arr) & np.isfinite(sh_arr)
+        & (sv_arr > 0) & (sh_arr > 0)
+        & (sy2 > sy1) & (sx2 > sx1)
+    )
 
-        h_avg = 0.5 * fraction * h_s
-        volume = debris_area_px * sv * sh * h_avg * alpha
+    h_s = np.where(valid, (sy2 - sy1) * sv_arr, 0.0)
+    w_s = np.where(valid, (sx2 - sx1) * sh_arr, 0.0)
 
-        if not np.isfinite(volume) or volume < 0:
-            invalid += 1
-            continue
+    if debris_bboxes is None:
+        fraction = np.zeros(n, dtype=float)
+    else:
+        debris_arr = np.asarray(debris_bboxes, dtype=float)
+        y1d = debris_arr[:, 1]
+        denom = np.where(valid, sy2 - sy1, 1.0)
+        raw_frac = np.where(valid, (sy2 - y1d) / denom, 0.0)
+        fraction = np.clip(raw_frac, 0.0, 1.0)
+        valid &= fraction > 0
 
-        heights.append(h_s)
-        widths.append(w_s)
-        h_avgs.append(h_avg)
-        volumes.append(volume)
-        sv_keep.append(sv)
-        sh_keep.append(sh)
+    h_avg = 0.5 * fraction * h_s
+    volume = debris_area_px * sv_arr * sh_arr * h_avg * alpha
+    valid &= np.isfinite(volume) & (volume >= 0)
 
-    volumes_arr = np.asarray(volumes, dtype=float)
+    invalid = int(n - np.count_nonzero(valid))
+    heights_arr = h_s[valid]
+    widths_arr = w_s[valid]
+    h_avgs_arr = h_avg[valid]
+    volumes_arr = volume[valid]
+    sv_keep_arr = sv_arr[valid]
+    sh_keep_arr = sh_arr[valid]
+
     kept_vol, rejected_vol = reject_outliers(volumes_arr, reject_sigma)
-    _, hs_rej = reject_outliers(np.asarray(heights, dtype=float), reject_sigma)
-    _, ws_rej = reject_outliers(np.asarray(widths, dtype=float), reject_sigma)
+    _, hs_rej = reject_outliers(heights_arr, reject_sigma)
+    _, ws_rej = reject_outliers(widths_arr, reject_sigma)
 
     # Keep the other quantities aligned with the volume samples that survived.
     if volumes_arr.size and rejected_vol.size:
@@ -190,9 +202,8 @@ def _simulate(
     else:
         keep_mask = np.ones(volumes_arr.shape, dtype=bool)
 
-    def arr(values: list[float]) -> np.ndarray:
-        a = np.asarray(values, dtype=float)
-        return a[keep_mask] if a.size == keep_mask.size else a
+    def arr(values: np.ndarray) -> np.ndarray:
+        return values[keep_mask] if values.size == keep_mask.size else values
 
     return MonteCarloResult(
         mode=mode,
@@ -200,12 +211,12 @@ def _simulate(
         n_valid=int(keep_mask.sum()),
         n_rejected_invalid=invalid,
         n_rejected_outlier=int(rejected_vol.size),
-        scar_height=Distribution("Scar height H_s", "m", arr(heights)),
-        scar_width=Distribution("Scar width W_s", "m", arr(widths)),
-        debris_height_avg=Distribution("Average debris height H_d,ave", "m", arr(h_avgs)),
-        debris_volume=Distribution("Debris volume V_d", "m3", arr(volumes)),
-        s_v=Distribution("Vertical pixel scale s_v", "m/px", arr(sv_keep)),
-        s_h=Distribution("Horizontal pixel scale s_h", "m/px", arr(sh_keep)),
+        scar_height=Distribution("Scar height H_s", "m", arr(heights_arr)),
+        scar_width=Distribution("Scar width W_s", "m", arr(widths_arr)),
+        debris_height_avg=Distribution("Average debris height H_d,ave", "m", arr(h_avgs_arr)),
+        debris_volume=Distribution("Debris volume V_d", "m3", arr(volumes_arr)),
+        s_v=Distribution("Vertical pixel scale s_v", "m/px", arr(sv_keep_arr)),
+        s_h=Distribution("Horizontal pixel scale s_h", "m/px", arr(sh_keep_arr)),
         ci_level=ci_level,
         notes=notes,
         n_rejected_hs_outliers=int(hs_rej.size),
