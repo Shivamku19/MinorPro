@@ -58,7 +58,15 @@ class BaseEmbedder:
         raise NotImplementedError
 
     def embed_query(self, text: str) -> np.ndarray:
-        return self.embed([text])[0]
+        cache: dict[str, np.ndarray] | None = getattr(self, "_query_cache", None)
+        if cache is None:
+            cache = {}
+            self._query_cache = cache
+        if text not in cache:
+            if len(cache) >= 128:
+                cache.clear()
+            cache[text] = self.embed([text])[0]
+        return cache[text]
 
     def info(self) -> EmbeddingInfo:  # pragma: no cover - interface
         raise NotImplementedError

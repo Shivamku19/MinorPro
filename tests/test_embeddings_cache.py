@@ -29,3 +29,22 @@ def test_sentence_transformer_model_is_cached(monkeypatch):
 
     assert calls == 1
     assert e1._model is e2._model
+
+
+def test_embed_query_caches_repeated_questions():
+    import numpy as np
+
+    class CountingEmbedder(embeddings.BaseEmbedder):
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def embed(self, texts: list[str]) -> np.ndarray:
+            self.calls += 1
+            return np.ones((len(texts), 4), dtype=np.float32)
+
+    emb = CountingEmbedder()
+    v1 = emb.embed_query("when did the slide happen?")
+    v2 = emb.embed_query("when did the slide happen?")
+    assert emb.calls == 1
+    assert np.allclose(v1, v2)
+
