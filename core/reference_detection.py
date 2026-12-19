@@ -164,11 +164,10 @@ def detect_coco_objects(
     image_path: str, weights: str | None = None, conf: float = 0.30
 ) -> list[CocoCandidate]:
     """Detect everyday objects with a COCO-pretrained YOLOv8 detector."""
-    from ultralytics import YOLO
-
     from config.settings import get_settings
+    from core.yolo_segmentation import load_model
 
-    model = YOLO(weights or get_settings().coco_weights)
+    model = load_model(weights or get_settings().coco_weights)
     result = model.predict(source=image_path, conf=conf, verbose=False)[0]
     names = {int(k): str(v) for k, v in result.names.items()}
     out: list[CocoCandidate] = []
