@@ -135,6 +135,19 @@ class ModelStatus:
     class_names: dict[int, str] = field(default_factory=dict)
 
 
+_MODEL_CACHE: dict[str, object] = {}
+_STATUS_CACHE: dict[tuple[str, int], ModelStatus] = {}
+
+
+def load_model(weights: str):
+    """Load and cache a YOLO model."""
+    if weights not in _MODEL_CACHE:
+        from ultralytics import YOLO
+
+        _MODEL_CACHE[weights] = YOLO(weights)
+    return _MODEL_CACHE[weights]
+
+
 def model_status(settings: Settings | None = None) -> ModelStatus:
     """Report what segmentation weights are actually present."""
     settings = settings or get_settings()
@@ -146,41 +159,33 @@ def model_status(settings: Settings | None = None) -> ModelStatus:
             "https://github.com/Horace-Lo/landslide-image-segmentation (branch 'main' "
             f"or 'image-dataset') and save it as {path}.",
         )
+    cache_key = (str(path), path.stat().st_mtime_ns)
+    if cache_key in _STATUS_CACHE:
+        return _STATUS_CACHE[cache_key]
     try:
-        from ultralytics import YOLO
-
-        model = YOLO(str(path))
+        model = load_model(str(path))
         names = {int(k): str(v) for k, v in model.names.items()}
     except Exception as exc:  # noqa: BLE001
         return ModelStatus(False, "unloadable", str(path), f"Weights could not be loaded: {exc}")
 
     lowered = {v.lower() for v in names.values()}
     if SCAR_CLASS in lowered and DEBRIS_CLASS in lowered:
-        return ModelStatus(
+        status = ModelStatus(
             True, "fine-tuned-landslide", str(path),
             "Fine-tuned YOLOv8n-Seg released by the authors of the paper "
             "(classes: landslide scar, landslide debris).",
             names,
         )
-    return ModelStatus(
-        True, "unknown", str(path),
-        "These weights do not expose the expected 'landslide scar' / 'landslide debris' "
-        "classes, so they are NOT a landslide-specific model. Geometry results derived "
-        "from them must not be presented as landslide segmentation.",
-        names,
-    )
-
-
-_MODEL_CACHE: dict[str, object] = {}
-
-
-def load_model(weights: str):
-    """Load and cache a YOLO model."""
-    if weights not in _MODEL_CACHE:
-        from ultralytics import YOLO
-
-        _MODEL_CACHE[weights] = YOLO(weights)
-    return _MODEL_CACHE[weights]
+    else:
+        status = ModelStatus(
+            True, "unknown", str(path),
+            "These weights do not expose the expected 'landslide scar' / 'landslide debris' "
+            "classes, so they are NOT a landslide-specific model. Geometry results derived "
+            "from them must not be presented as landslide segmentation.",
+            names,
+        )
+    _STATUS_CACHE[cache_key] = status
+    return status
 
 
 def segment_image(
@@ -207,7 +212,7 @@ def segment_image(
 
     t0 = time.perf_counter()
     result = model.predict(
-        source=image_path, conf=threshold, iou=settings.yolo_iou,
+        source=bgr, conf=threshold, iou=settings.yolo_iou,
         imgsz=settings.yolo_imgsz, verbose=False, retina_masks=True,
     )[0]
     elapsed = (time.perf_counter() - t0) * 1000.0
