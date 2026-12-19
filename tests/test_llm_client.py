@@ -94,3 +94,15 @@ def test_vision_json_forwards_max_tokens_and_handles_fallback(tmp_path):
     assert resp2.ok
     assert data2 == {"object": "car"}
     assert "max_tokens" not in calls2[0]
+
+
+def test_encode_image_caches_data_uri(tmp_path):
+    LLMClient._IMAGE_URI_CACHE.clear()
+    img = tmp_path / "photo.jpg"
+    img.write_bytes(b"abc123")
+    uri1 = LLMClient.encode_image(img)
+    uri2 = LLMClient.encode_image(img)
+    assert uri1 == uri2
+    assert uri1.startswith("data:image/jpeg;base64,")
+    assert len(LLMClient._IMAGE_URI_CACHE) == 1
+

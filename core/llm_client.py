@@ -179,17 +179,28 @@ class LLMClient:
             resp.error = f"JSON parse failure: {exc}"
             return None, resp
 
+    _IMAGE_URI_CACHE: dict[tuple[str, int, int], str] = {}
+
     # ------------------------------------------------------------------ #
     # Vision (multimodal)
     # ------------------------------------------------------------------ #
     @staticmethod
     def encode_image(path: str | Path) -> str:
         """Return a base64 data URI for a local image file."""
-        path = Path(path)
-        suffix = path.suffix.lower().lstrip(".") or "jpeg"
+        p = Path(path).resolve()
+        stat = p.stat()
+        key = (str(p), stat.st_mtime_ns, stat.st_size)
+        cached = LLMClient._IMAGE_URI_CACHE.get(key)
+        if cached is not None:
+            return cached
+        suffix = p.suffix.lower().lstrip(".") or "jpeg"
         mime = {"jpg": "jpeg", "jpe": "jpeg"}.get(suffix, suffix)
-        data = base64.b64encode(path.read_bytes()).decode("ascii")
-        return f"data:image/{mime};base64,{data}"
+        data = base64.b64encode(p.read_bytes()).decode("ascii")
+        uri = f"data:image/{mime};base64,{data}"
+        if len(LLMClient._IMAGE_URI_CACHE) >= 32:
+            LLMClient._IMAGE_URI_CACHE.clear()
+        LLMClient._IMAGE_URI_CACHE[key] = uri
+        return uri
 
     def vision_json(
         self,
