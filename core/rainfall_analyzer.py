@@ -483,3 +483,21 @@ def summarise_rainfall(bundle: RainfallBundle, event_date: date | None) -> list[
                 )
     lines.extend(bundle.caveats)
     return lines
+
+
+def rolling_cumulative_max(series: RainfallSeries, window_days: int = 3) -> tuple[date, float] | None:
+    """Return ``(end_date, max_total_mm)`` for the wettest ``window_days``-day stretch."""
+    if window_days < 1 or not series.dates or not series.values_mm:
+        return None
+    pairs = sorted(zip(series.dates, series.values_mm), key=lambda p: p[0])
+    if len(pairs) < window_days:
+        return (pairs[-1][0], float(sum(v for _, v in pairs)))
+    running = sum(v for _, v in pairs[:window_days])
+    best_total = running
+    best_end = pairs[window_days - 1][0]
+    for i in range(window_days, len(pairs)):
+        running += pairs[i][1] - pairs[i - window_days][1]
+        if running > best_total:
+            best_total = running
+            best_end = pairs[i][0]
+    return (best_end, float(best_total))

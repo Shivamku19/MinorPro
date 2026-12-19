@@ -66,3 +66,21 @@ def test_antecedent_totals_accumulates_duplicate_dates():
     assert totals["Event day"] == 20.0
     assert totals["1-day antecedent (to event day)"] == 20.0
     assert totals["3-day antecedent (to event day)"] == 45.5
+
+
+def test_rolling_cumulative_max_finds_wettest_3_day_window():
+    from core.rainfall_analyzer import rolling_cumulative_max
+
+    series = RainfallSeries(
+        station="Gauge C",
+        latitude=None,
+        longitude=None,
+        distance_km=None,
+        dates=[date(2023, 8, 1), date(2023, 8, 2), date(2023, 8, 3), date(2023, 8, 4), date(2023, 8, 5)],
+        values_mm=[5.0, 40.0, 60.0, 30.0, 2.0],
+        source="csv",
+    )
+    end_dt, total = rolling_cumulative_max(series, window_days=3)
+    assert end_dt == date(2023, 8, 4)
+    assert total == pytest.approx(130.0)
+
