@@ -625,3 +625,35 @@ def build_report(bundle: ReportBundle, out_path: str | Path) -> Path:
 
     doc.build(s, onFirstPage=footer, onLaterPages=footer)
     return out_path
+
+
+def build_investigation_json(bundle: ReportBundle) -> str:
+    """Export the investigation bundle as a clean, machine-readable JSON string."""
+    import json
+
+    payload: dict = {
+        "title": bundle.title,
+        "subtitle": bundle.subtitle,
+        "generated_at": datetime.now().isoformat(timespec="seconds"),
+        "witness": {
+            "summary": bundle.summary_markdown,
+            "summary_engine": bundle.summary_engine,
+            "retrieved_count": len(bundle.retrieved),
+            "retrieved": [r.to_row() for r in bundle.retrieved],
+        },
+        "geometry": bundle.geometry.to_dict() if hasattr(bundle.geometry, "to_dict") else None,
+        "monte_carlo": {
+            "mode": bundle.monte_carlo.mode,
+            "n_requested": bundle.monte_carlo.n_requested,
+            "n_valid": bundle.monte_carlo.n_valid,
+            "summary": bundle.monte_carlo.summary_table(),
+        } if bundle.monte_carlo else None,
+        "rainfall": {
+            "location": bundle.event_location,
+            "event_date": bundle.event_date.isoformat() if bundle.event_date else None,
+            "source": bundle.rainfall_bundle.source if bundle.rainfall_bundle else None,
+            "series_count": len(bundle.rainfall_bundle.series) if bundle.rainfall_bundle else 0,
+        },
+        "oversight_flags": list(bundle.oversight_flags),
+    }
+    return json.dumps(payload, indent=2, default=str)

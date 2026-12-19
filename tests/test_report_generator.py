@@ -11,6 +11,7 @@ from core.monte_carlo import simulate_parametric
 from core.reference_detection import ReferenceObject
 from core.report_generator import (
     ReportBundle,
+    build_investigation_json,
     build_report,
     monte_carlo_panel_png,
     similarity_chart_png,
@@ -71,3 +72,19 @@ def test_build_report_with_paper_sections(tmp_path: Path):
     )
     out = build_report(bundle, tmp_path / "report.pdf")
     assert out.exists() and out.read_bytes().startswith(b"%PDF")
+
+
+def test_build_investigation_json_exports_valid_json():
+    import json
+
+    bundle = ReportBundle(
+        title="Malin Case",
+        summary_markdown="Witnesses heard a loud rumble.",
+        oversight_flags=["Check scale reference."],
+    )
+    raw = build_investigation_json(bundle)
+    parsed = json.loads(raw)
+    assert parsed["title"] == "Malin Case"
+    assert parsed["witness"]["summary"] == "Witnesses heard a loud rumble."
+    assert parsed["oversight_flags"] == ["Check scale reference."]
+
