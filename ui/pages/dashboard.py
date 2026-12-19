@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import streamlit as st
 
+from core.state import reset_all
 from ui import nav
 from ui.components import _html, esc, page_header
 
@@ -31,6 +32,10 @@ def render() -> None:
         with right:
             done = bool(st.session_state.get(flag))
             st.page_link(nav.PAGES[key], label="Done ✓" if done else "Start →")
+
+    if st.button("Start a new case", help="Clear the current results and begin fresh"):
+        reset_all()
+        st.rerun()
 
     _html(f'<div class="ls-foot">Method: Pang et al. (2026), '
           '<i>Soils and Foundations</i> 66, 101789.</div>')

@@ -80,3 +80,13 @@ def reset_module_b() -> None:
             st.session_state.pop(f"{prefix}_{role}", None)
     st.session_state.pop("_last_plotly_box", None)
     st.session_state.pop("llm_ensemble_error", None)
+
+
+def reset_all() -> None:
+    """Reset the current investigation workspace while preserving theme preference."""
+    theme = st.session_state.get("theme_mode", "night")
+    reset_module_a()
+    reset_module_b()
+    for key in ("geocode", "rainfall_bundle", "rainfall_findings", "last_report_path", "activity"):
+        st.session_state[key] = DEFAULTS[key]
+    st.session_state["theme_mode"] = theme
