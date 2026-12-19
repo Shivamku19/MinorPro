@@ -106,3 +106,32 @@ def test_encode_image_caches_data_uri(tmp_path):
     assert uri1.startswith("data:image/jpeg;base64,")
     assert len(LLMClient._IMAGE_URI_CACHE) == 1
 
+
+def test_build_llm_ensemble_runs_and_reports_progress(tmp_path):
+    from core.llm_client import LLMResponse
+    from core.reference_detection import build_llm_ensemble
+
+    img = tmp_path / "photo.png"
+    img.write_bytes(b"\x89PNG")
+
+    class FakeEnsembleClient:
+        available = True
+        settings = Settings(openai_api_key="test-key", offline_mode=False)
+
+        def vision_json(self, system, user, image_path, *, temperature=None):
+            if "Step 1 of 3" in user:
+                return {"found": True, "object": "car", "bbox": [10, 20, 110, 70], "occluded": False}, LLMResponse("ok", "m")
+            if "Step 2 of 3" in user:
+                return {"confidence": 9, "bbox": [10, 20, 110, 70], "revised": False, "occluded": False}, LLMResponse("ok", "m")
+            return {"dimension_m": 1.5, "low_m": 1.4, "high_m": 1.6, "reasoning": "sedan"}, LLMResponse("ok", "m")
+
+    progress_steps = []
+    refs = build_llm_ensemble(
+        str(img), "vertical", FakeEnsembleClient(), 800, 600, n=4,
+        progress=lambda frac, count: progress_steps.append((frac, count)),
+    )
+    assert len(refs) == 4
+    assert len(progress_steps) == 4
+    assert progress_steps[-1][0] == 1.0
+
+

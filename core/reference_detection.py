@@ -441,19 +441,31 @@ def build_llm_ensemble(
     The returned list is the genuine ensemble: its length is the number of runs
     that actually succeeded, which the UI reports rather than assuming ``n``.
     """
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    if n <= 0:
+        return []
+
+    def _run_one(_idx: int) -> ReferenceObject | None:
+        return identify_reference_llm(
+            image_path, role, client, image_width, image_height,
+            temperature=client.settings.ensemble_temperature,
+        )
+
     out: list[ReferenceObject] = []
-    for i in range(n):
-        try:
-            ref = identify_reference_llm(
-                image_path, role, client, image_width, image_height,
-                temperature=client.settings.ensemble_temperature,
-            )
-            if ref is not None:
-                out.append(ref)
-        except Exception as exc:  # noqa: BLE001
-            logger.warning("ensemble run %d failed: %s", i + 1, exc)
-        if progress is not None:
-            progress((i + 1) / n, len(out))
+    workers = min(6, n)
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = {pool.submit(_run_one, i): i for i in range(n)}
+        for done_count, fut in enumerate(as_completed(futures), start=1):
+            idx = futures[fut]
+            try:
+                ref = fut.result()
+                if ref is not None:
+                    out.append(ref)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("ensemble run %d failed: %s", idx + 1, exc)
+            if progress is not None:
+                progress(done_count / n, len(out))
     return out
 
 
