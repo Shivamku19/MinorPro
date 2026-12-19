@@ -19,6 +19,7 @@ from core.retriever import (
     DPRRetriever,
     EmbeddingRetriever,
     benchmark_retrievers,
+    filter_chunks_by_keyword,
     project_embeddings_2d,
 )
 from core.semantic_chunker import build_chunks, classify_categories
@@ -70,6 +71,28 @@ def _render_chunk_review(doc, chunks) -> None:
         st.caption(f"Note: {w}")
 
     with st.expander("Review & edit witness chunks (human-in-the-loop)"):
+        search_kw = st.text_input(
+            "Quick filter statements",
+            placeholder="Type a word or witness number (e.g. rain, W1)...",
+            key=f"chunk_filter_{doc.filename}",
+        )
+        if search_kw.strip():
+            matched = filter_chunks_by_keyword(chunks, search_kw)
+            st.caption(f"Showing {len(matched)} of {len(chunks)} matching statements.")
+            if matched:
+                st.dataframe(
+                    pd.DataFrame([
+                        {
+                            "Witness": c.witness_number,
+                            "Identity": c.witness_identity,
+                            "Page": c.page_number,
+                            "Statement": c.statement,
+                        }
+                        for c in matched
+                    ]),
+                    use_container_width=True,
+                    hide_index=True,
+                )
         st.caption(
             "Verify or refine extracted witness statements and metadata before indexing "
             "(Paper §3.1.1, Fig. 2). Untick a row to exclude it from the vector store."
