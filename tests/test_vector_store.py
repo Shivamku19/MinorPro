@@ -50,3 +50,13 @@ def test_vector_store_search_edge_cases_and_roundtrip(tmp_path):
     assert loaded.size == 2
     assert loaded.payloads == payloads
     assert np.allclose(loaded.score_all(np.array([1.0, 0.0, 0.0])), [1.0, 0.0], atol=1e-6)
+
+
+def test_vector_store_topk_partial_sort_matches_full_order():
+    store = VectorStore(2, backend="numpy")
+    vecs = np.array([[0.1, 0.9], [0.9, 0.1], [0.6, 0.8], [0.8, 0.6], [0.0, 1.0]], dtype=np.float32)
+    store.add(vecs, [{"i": i} for i in range(len(vecs))])
+    hits = store.search(np.array([1.0, 0.0], dtype=np.float32), top_k=3)
+    assert [h.index for h in hits] == [1, 3, 2]
+    assert [h.score for h in hits] == sorted([h.score for h in hits], reverse=True)
+

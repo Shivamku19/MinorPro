@@ -91,7 +91,11 @@ class VectorStore:
                 if i >= 0
             ]
         scores = (self._vectors @ q[0]).astype(float)
-        order = np.argsort(-scores)[:k]
+        if k < len(scores):
+            top_idx = np.argpartition(-scores, k - 1)[:k]
+            order = top_idx[np.argsort(-scores[top_idx])]
+        else:
+            order = np.argsort(-scores)
         return [SearchHit(index=int(i), score=float(scores[i])) for i in order]
 
     def score_all(self, query_vector: np.ndarray) -> np.ndarray:
