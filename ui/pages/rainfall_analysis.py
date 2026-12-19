@@ -16,6 +16,7 @@ from core.rainfall_analyzer import (
     find_peaks,
     geocode,
     load_rainfall_csv,
+    rolling_cumulative_max,
     summarise_rainfall,
 )
 from core.state import log_activity
@@ -90,6 +91,7 @@ def render() -> None:
 
     s = bundle.series[0]
     peak = s.peak()
+    storm3 = rolling_cumulative_max(s, window_days=3)
     totals = antecedent_totals(s, event_date)
     stats([
         (f"{totals.get('Event day', 0):.1f} mm", "on the day"),
@@ -97,6 +99,8 @@ def render() -> None:
         (f"{totals.get('14-day antecedent (to event day)', 0):.1f} mm", "last 14 days"),
         (f"{peak[1]:.1f} mm" if peak else "—",
          f"wettest day, {peak[0].strftime('%d %b')}" if peak else "wettest day"),
+        (f"{storm3[1]:.1f} mm" if storm3 else "—",
+         f"wettest 3-day stretch (to {storm3[0].strftime('%d %b')})" if storm3 else "wettest 3 days"),
     ])
 
     event_ms = int(datetime.combine(event_date, time.min, tzinfo=timezone.utc).timestamp() * 1000)
