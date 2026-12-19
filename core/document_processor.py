@@ -147,6 +147,9 @@ def strip_running_headers(
     return sorted(repeated)
 
 
+_PARSED_PDF_CACHE: dict[tuple[str, int, int, bool, int], ParsedDocument] = {}
+
+
 def parse_pdf(path: str | Path, *, enable_ocr: bool = True, ocr_dpi: int = 200) -> ParsedDocument:
     """Parse a PDF into per-page text, falling back to OCR for scanned pages."""
     import fitz  # PyMuPDF
@@ -154,6 +157,11 @@ def parse_pdf(path: str | Path, *, enable_ocr: bool = True, ocr_dpi: int = 200) 
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(path)
+
+    stat = path.stat()
+    cache_key = (str(path.resolve()), stat.st_mtime_ns, stat.st_size, enable_ocr, ocr_dpi)
+    if cache_key in _PARSED_PDF_CACHE:
+        return _PARSED_PDF_CACHE[cache_key]
 
     warnings: list[str] = []
     pages: list[PageText] = []
@@ -201,7 +209,7 @@ def parse_pdf(path: str | Path, *, enable_ocr: bool = True, ocr_dpi: int = 200) 
             f"Removed {len(removed)} repeated running header/footer line(s) before chunking."
         )
 
-    return ParsedDocument(
+    parsed = ParsedDocument(
         filename=path.name,
         path=str(path),
         pages=pages,
@@ -210,6 +218,10 @@ def parse_pdf(path: str | Path, *, enable_ocr: bool = True, ocr_dpi: int = 200) 
         parser="PyMuPDF + pdfplumber" + (" + Tesseract OCR" if used_ocr else ""),
         warnings=warnings,
     )
+    if len(_PARSED_PDF_CACHE) >= 16:
+        _PARSED_PDF_CACHE.clear()
+    _PARSED_PDF_CACHE[cache_key] = parsed
+    return parsed
 
 
 def parse_text_file(path: str | Path, chars_per_page: int = 3500) -> ParsedDocument:
