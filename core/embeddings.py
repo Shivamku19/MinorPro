@@ -104,16 +104,26 @@ class OpenAIEmbedder(BaseEmbedder):
         )
 
 
+_ST_MODEL_CACHE: dict[str, object] = {}
+
+
+def _get_sentence_transformer(model_name: str):
+    """Load and cache a SentenceTransformer model by name."""
+    if model_name not in _ST_MODEL_CACHE:
+        from sentence_transformers import SentenceTransformer
+
+        _ST_MODEL_CACHE[model_name] = SentenceTransformer(model_name)
+    return _ST_MODEL_CACHE[model_name]
+
+
 class SentenceTransformerEmbedder(BaseEmbedder):
     """Local neural sentence encoder (no API key required)."""
 
     provider = "sentence-transformers"
 
     def __init__(self, settings: Settings) -> None:
-        from sentence_transformers import SentenceTransformer
-
         self.model_name = settings.local_embedding_model
-        self._model = SentenceTransformer(self.model_name)
+        self._model = _get_sentence_transformer(self.model_name)
         self._dim = int(self._model.get_sentence_embedding_dimension())
 
     def embed(self, texts: list[str]) -> np.ndarray:
