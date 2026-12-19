@@ -8,7 +8,7 @@ import streamlit as st
 
 from config.settings import OUTPUTS_DIR, get_settings
 from core.reference_detection import reference_oversight_warnings
-from core.report_generator import ReportBundle, build_report
+from core.report_generator import ReportBundle, build_investigation_json, build_report
 from core.state import log_activity
 from core.yolo_segmentation import DEBRIS_CLASS, model_status, render_overlay
 from ui.components import empty, page_header, section, stats
@@ -130,12 +130,21 @@ def render() -> None:
         stats(items)
 
     section(2, "Download")
-    if st.button("Create PDF", type="primary"):
-        out = OUTPUTS_DIR / f"landslide_investigation_report_{datetime.now():%Y%m%d_%H%M%S}.pdf"
-        with st.spinner("Creating"):
-            ss.last_report_path = str(build_report(_build_bundle(), out))
-        log_activity("Generated report")
-    last = ss.get("last_report_path")
-    if last and Path(last).exists():
-        st.download_button("Download PDF", Path(last).read_bytes(),
-                           file_name=Path(last).name, mime="application/pdf")
+    col_pdf, col_json = st.columns(2)
+    with col_pdf:
+        if st.button("Create PDF", type="primary"):
+            out = OUTPUTS_DIR / f"landslide_investigation_report_{datetime.now():%Y%m%d_%H%M%S}.pdf"
+            with st.spinner("Creating"):
+                ss.last_report_path = str(build_report(_build_bundle(), out))
+            log_activity("Generated report")
+        last = ss.get("last_report_path")
+        if last and Path(last).exists():
+            st.download_button("Download PDF", Path(last).read_bytes(),
+                               file_name=Path(last).name, mime="application/pdf")
+    with col_json:
+        st.download_button(
+            "Download JSON",
+            build_investigation_json(_build_bundle()),
+            file_name=f"landslide_investigation_{datetime.now():%Y%m%d_%H%M%S}.json",
+            mime="application/json",
+        )
