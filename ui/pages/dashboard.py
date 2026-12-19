@@ -33,6 +33,12 @@ def render() -> None:
             done = bool(st.session_state.get(flag))
             st.page_link(nav.PAGES[key], label="Done ✓" if done else "Start →")
 
+    activity = st.session_state.get("activity") or []
+    if activity:
+        with st.expander("Recent activity"):
+            for entry in activity[:8]:
+                st.caption(entry)
+
     if st.button("Start a new case", help="Clear the current results and begin fresh"):
         reset_all()
         st.rerun()
