@@ -138,9 +138,15 @@ class GeocodeResult:
     licence: str = ""
 
 
+_GEOCODE_CACHE: dict[str, GeocodeResult] = {}
+
+
 def geocode(query: str, settings: Settings | None = None) -> GeocodeResult:
     """Resolve a place name to coordinates. Raises on failure."""
     settings = settings or get_settings()
+    cache_key = f"{settings.nominatim_url}|{query.strip().lower()}"
+    if cache_key in _GEOCODE_CACHE:
+        return _GEOCODE_CACHE[cache_key]
     url = f"{settings.nominatim_url}?" + urllib.parse.urlencode(
         {"q": query, "format": "json", "limit": 1}
     )
@@ -150,13 +156,17 @@ def geocode(query: str, settings: Settings | None = None) -> GeocodeResult:
     if not payload:
         raise LookupError(f"Nominatim returned no match for {query!r}.")
     first = payload[0]
-    return GeocodeResult(
+    result = GeocodeResult(
         query=query,
         latitude=float(first["lat"]),
         longitude=float(first["lon"]),
         display_name=str(first.get("display_name", query)),
         licence=str(first.get("licence", "")),
     )
+    if len(_GEOCODE_CACHE) >= 64:
+        _GEOCODE_CACHE.clear()
+    _GEOCODE_CACHE[cache_key] = result
+    return result
 
 
 # --------------------------------------------------------------------------- #
@@ -253,9 +263,12 @@ def fetch_open_meteo(
         "surrounding points are far coarser than a municipal raingauge network.",
     ]
 
-    series: list[RainfallSeries] = []
-    errors: list[str] = []
-    for i, (dlat, dlon) in enumerate(_GRID_OFFSETS[: max(1, n_points)]):
+    from concurrent.futures import ThreadPoolExecutor
+
+    offsets = _GRID_OFFSETS[: max(1, n_points)]
+
+    def _fetch_point(idx_offset: tuple[int, tuple[float, float]]) -> tuple[RainfallSeries | None, str | None]:
+        i, (dlat, dlon) = idx_offset
         lat, lon = latitude + dlat, longitude + dlon
         params = urllib.parse.urlencode({
             "latitude": f"{lat:.6f}", "longitude": f"{lon:.6f}",
@@ -268,16 +281,15 @@ def fetch_open_meteo(
             with urllib.request.urlopen(req, timeout=settings.network_timeout_s) as resp:
                 payload = json.load(resp)
         except Exception as exc:  # noqa: BLE001
-            errors.append(str(exc))
-            continue
+            return None, str(exc)
 
         daily = payload.get("daily") or {}
         times = daily.get("time") or []
         values = daily.get("precipitation_sum") or []
         if not times:
-            continue
+            return None, None
         glat, glon = float(payload.get("latitude", lat)), float(payload.get("longitude", lon))
-        series.append(
+        return (
             RainfallSeries(
                 station=f"ERA5 grid {i + 1} ({glat:.3f}, {glon:.3f})",
                 latitude=glat, longitude=glon,
@@ -286,8 +298,18 @@ def fetch_open_meteo(
                 values_mm=[float(v) if v is not None else 0.0 for v in values],
                 source="open-meteo-era5",
                 source_detail="ERA5 reanalysis via the Open-Meteo archive API.",
-            )
+            ),
+            None,
         )
+
+    series: list[RainfallSeries] = []
+    errors: list[str] = []
+    with ThreadPoolExecutor(max_workers=min(5, len(offsets))) as pool:
+        for item, err in pool.map(_fetch_point, enumerate(offsets)):
+            if item is not None:
+                series.append(item)
+            elif err is not None:
+                errors.append(err)
 
     # Different offsets can land in the same ERA5 cell while the API echoes back
     # slightly different coordinates, so de-duplicate on the returned VALUES.
