@@ -266,3 +266,17 @@ def test_reference_object_to_row_reports_width_height_and_extent():
     hr = h.to_row()
     assert vr["Width (px)"] == 40.0 and vr["Height (px)"] == 200.0 and vr["Pixel extent"] == 200.0
     assert hr["Width (px)"] == 300.0 and hr["Height (px)"] == 60.0 and hr["Pixel extent"] == 300.0
+
+
+def test_monte_carlo_to_csv_exports_header_and_rows():
+    v = make_ref("vertical", 2.0, 1.8, 2.2, (0, 0, 10, 100))
+    h = make_ref("horizontal", 4.5, 4.0, 5.0, (0, 0, 200, 10))
+    mc = simulate_parametric(
+        vertical_ref=v, horizontal_ref=h,
+        scar_bbox=(0, 0, 400, 300), debris_bbox=(0, 150, 400, 320),
+        debris_area_px=5_000, n_samples=25, seed=3,
+    )
+    lines = mc.to_csv().strip().splitlines()
+    assert lines[0].startswith("sample,scar_height_m,")
+    assert len(lines) == mc.n_valid + 1
+

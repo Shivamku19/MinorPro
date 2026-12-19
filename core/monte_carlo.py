@@ -115,6 +115,31 @@ class MonteCarloResult:
             )
         ]
 
+    def to_csv(self) -> str:
+        """Export simulated samples as a CSV string."""
+        import csv
+        import io
+
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow([
+            "sample", "scar_height_m", "scar_width_m",
+            "debris_height_avg_m", "debris_volume_m3", "s_v_m_px", "s_h_m_px",
+        ])
+        for idx, (hs, ws, hd, vol, sv, sh) in enumerate(
+            zip(
+                self.scar_height.samples,
+                self.scar_width.samples,
+                self.debris_height_avg.samples,
+                self.debris_volume.samples,
+                self.s_v.samples,
+                self.s_h.samples,
+            ),
+            start=1,
+        ):
+            writer.writerow([idx, f"{hs:.4f}", f"{ws:.4f}", f"{hd:.4f}", f"{vol:.4f}", f"{sv:.6f}", f"{sh:.6f}"])
+        return buf.getvalue()
+
 
 # --------------------------------------------------------------------------- #
 # Core simulation
