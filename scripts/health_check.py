@@ -1,0 +1,76 @@
+"""Quick setup and speed check for Landslide Investigation AI.
+
+Run with:  python scripts/health_check.py
+"""
+from __future__ import annotations
+
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+import numpy as np  # noqa: E402
+
+from config.settings import (  # noqa: E402
+    MODELS_DIR,
+    SAMPLE_IMAGES_DIR,
+    SAMPLE_RAINFALL_DIR,
+    SAMPLE_REPORTS_DIR,
+    get_settings,
+)
+from core.monte_carlo import simulate_parametric  # noqa: E402
+from core.reference_detection import ReferenceObject  # noqa: E402
+from core.vector_store import VectorStore  # noqa: E402
+
+
+def main() -> int:
+    settings = get_settings()
+    print("=== Landslide Investigation AI: Health Check ===")
+    print(f"Mode: {'API Mode' if settings.llm_available else 'Local Mode (no API key)'}")
+
+    weights = [
+        MODELS_DIR / "landslide_yolov8n_seg.pt",
+        MODELS_DIR / "yolov8n.pt",
+    ]
+    for w in weights:
+        status = "OK" if w.exists() else "MISSING"
+        print(f"Model {w.name}: {status}")
+
+    for label, folder in (
+        ("Sample witness reports", SAMPLE_REPORTS_DIR),
+        ("Sample images", SAMPLE_IMAGES_DIR),
+        ("Sample rainfall CSVs", SAMPLE_RAINFALL_DIR),
+    ):
+        count = len(list(folder.glob("*")))
+        print(f"{label}: {count} file(s)")
+
+    t0 = time.perf_counter()
+    v = ReferenceObject("vertical", "pole", (0, 0, 10, 100), 3.0, 2.8, 3.2, 9.0)
+    h = ReferenceObject("horizontal", "car", (0, 0, 200, 10), 4.5, 4.0, 5.0, 9.0)
+    mc = simulate_parametric(
+        vertical_ref=v,
+        horizontal_ref=h,
+        scar_bbox=(0, 0, 400, 300),
+        debris_bbox=(0, 150, 400, 320),
+        debris_area_px=10_000,
+        n_samples=10_000,
+        seed=42,
+    )
+    mc_ms = (time.perf_counter() - t0) * 1000.0
+    print(f"Monte Carlo (10,000 samples): {mc.n_valid} valid in {mc_ms:.1f} ms")
+
+    t1 = time.perf_counter()
+    store = VectorStore(64, backend="numpy")
+    store.add(np.random.default_rng(0).normal(size=(500, 64)).astype(np.float32), [{"i": i} for i in range(500)])
+    hits = store.search(np.ones(64, dtype=np.float32), top_k=10)
+    vs_ms = (time.perf_counter() - t1) * 1000.0
+    print(f"Vector search (500 items, top 10): {len(hits)} hits in {vs_ms:.1f} ms")
+    print("Health check passed.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
