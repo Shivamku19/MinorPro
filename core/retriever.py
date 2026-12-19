@@ -404,3 +404,24 @@ def project_embeddings_2d(
         anchor_phrase=anchor_phrase,
         note=note,
     )
+
+
+def filter_chunks_by_keyword(chunks: list[WitnessChunk], query: str) -> list[WitnessChunk]:
+    """Filter witness chunks by a simple case-insensitive keyword or witness number."""
+    needle = (query or "").strip().lower()
+    if not needle:
+        return list(chunks)
+    out: list[WitnessChunk] = []
+    for chunk in chunks:
+        haystack = " ".join(
+            [
+                chunk.statement or "",
+                chunk.witness_identity or "",
+                chunk.source_document or "",
+                f"w{chunk.witness_number}",
+                f"witness {chunk.witness_number}",
+            ]
+        ).lower()
+        if needle in haystack:
+            out.append(chunk)
+    return out

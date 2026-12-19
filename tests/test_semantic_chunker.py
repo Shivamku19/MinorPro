@@ -81,3 +81,23 @@ def test_build_chunks_falls_back_when_llm_returns_empty():
     assert engine == "deterministic"
     assert len(chunks) == 1
     assert any("no chunks" in w for w in warnings)
+
+
+def test_filter_chunks_by_keyword():
+    from core.retriever import filter_chunks_by_keyword
+    from core.semantic_chunker import WitnessChunk
+
+    c1 = WitnessChunk(
+        chunk_id="1", witness_number=1, witness_name="W1", witness_identity="Farmer",
+        page_number=1, statement="Heavy rain fell all night.",
+        technical_observation="Rainfall", source_document="a.pdf",
+    )
+    c2 = WitnessChunk(
+        chunk_id="2", witness_number=2, witness_name="W2", witness_identity="Driver",
+        page_number=2, statement="Boulders blocked the road.",
+        technical_observation="Debris", source_document="a.pdf",
+    )
+    assert filter_chunks_by_keyword([c1, c2], "") == [c1, c2]
+    assert filter_chunks_by_keyword([c1, c2], "boulders") == [c2]
+    assert filter_chunks_by_keyword([c1, c2], "W1") == [c1]
+
