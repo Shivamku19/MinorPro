@@ -84,3 +84,19 @@ def test_rolling_cumulative_max_finds_wettest_3_day_window():
     assert end_dt == date(2023, 8, 4)
     assert total == pytest.approx(130.0)
 
+
+def test_wet_dry_days_and_average_daily_rainfall():
+    series = RainfallSeries(
+        station="Gauge D",
+        latitude=None,
+        longitude=None,
+        distance_km=None,
+        dates=[date(2023, 8, 1), date(2023, 8, 2), date(2023, 8, 3), date(2023, 8, 4)],
+        values_mm=[0.0, 0.5, 12.5, 27.0],
+        source="csv",
+    )
+    assert series.wet_days_count() == 2
+    assert series.dry_days_count() == 2
+    assert series.average_daily_mm == pytest.approx(10.0)
+    assert series.wet_days_count(threshold_mm=15.0) == 1
+
