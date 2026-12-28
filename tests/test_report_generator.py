@@ -98,3 +98,19 @@ def test_report_completeness_score():
     partial = ReportBundle(summary_markdown="Some timeline.")
     assert report_completeness_score(partial) == (1, 4)
 
+
+def test_build_investigation_markdown_includes_sections():
+    from core.report_generator import build_investigation_markdown
+
+    bundle = ReportBundle(
+        title="Kotrupi Case",
+        summary_markdown="Heavy rain was followed by slope failure.",
+        rainfall_findings=["Peak rain occurred 1 day before the event."],
+        oversight_flags=["Verify scale box."],
+    )
+    md = build_investigation_markdown(bundle)
+    assert "# Kotrupi Case" in md
+    assert "## Witness Timeline" in md
+    assert "## Rainfall Findings" in md
+    assert "## Oversight Flags" in md
+
