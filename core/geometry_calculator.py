@@ -243,3 +243,18 @@ def compute_geometry(
         scar_bbox=scar_bbox, debris_bbox=debris_bbox,
         warnings=warnings,
     )
+
+
+def classify_landslide_size(volume_m3: float) -> str:
+    """Rough size bucket based on estimated debris volume in cubic metres."""
+    if volume_m3 <= 0:
+        return "Not estimated"
+    if volume_m3 < 50:
+        return "Very small"
+    if volume_m3 < 500:
+        return "Small"
+    if volume_m3 < 5_000:
+        return "Medium"
+    if volume_m3 < 50_000:
+        return "Large"
+    return "Very large"
