@@ -770,6 +770,13 @@ def _monte_carlo_section() -> None:
                f"samples (beyond mean ± 3 SD) removed.")
     with st.expander("All quantities"):
         st.dataframe(pd.DataFrame(mc.summary_table()), use_container_width=True, hide_index=True)
+        st.download_button(
+            "Download summary (CSV)",
+            data=mc.to_summary_csv().encode("utf-8"),
+            file_name="monte_carlo_summary.csv",
+            mime="text/csv",
+            key="dl_mc_summary_csv",
+        )
         for note in mc.notes:
             st.caption(note)
 
