@@ -239,3 +239,10 @@ def format_day_offset(offset: float | None, event_date: date | None) -> str:
     if offset < 1:
         return "During / immediately after the failure"
     return f"About {int(round(offset))} day(s) after the failure"
+
+
+def format_minute_of_day(minute: int | None) -> str:
+    """Format minutes since midnight as HH:MM, or 'Unknown' when missing."""
+    if minute is None or not 0 <= minute < 24 * 60:
+        return "Unknown"
+    return f"{minute // 60:02d}:{minute % 60:02d}"
