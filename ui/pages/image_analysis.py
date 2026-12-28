@@ -665,6 +665,14 @@ def _geometry_section() -> None:
     )
     with st.expander("Calculation steps"):
         st.dataframe(pd.DataFrame(geom.steps()), use_container_width=True, hide_index=True)
+        import json
+
+        st.download_button(
+            "Download geometry (JSON)",
+            data=json.dumps(geom.to_dict(), indent=2).encode("utf-8"),
+            file_name="landslide_geometry.json",
+            mime="application/json",
+        )
     for w in geom.warnings:
         st.warning(w)
 
