@@ -291,3 +291,16 @@ def test_distribution_cv_iqr_and_percentile():
     with pytest.raises(ValueError):
         dist.percentile(120.0)
 
+
+def test_monte_carlo_to_summary_csv_has_six_rows():
+    v = make_ref("vertical", 2.0, 1.9, 2.1, (0, 0, 10, 100))
+    h = make_ref("horizontal", 4.5, 4.4, 4.6, (0, 0, 200, 10))
+    mc = simulate_parametric(
+        vertical_ref=v, horizontal_ref=h,
+        scar_bbox=(0, 0, 400, 300), debris_bbox=(0, 150, 400, 320),
+        debris_area_px=5_000, n_samples=100, seed=7,
+    )
+    lines = mc.to_summary_csv().strip().splitlines()
+    assert lines[0].startswith("Quantity,Unit,Median,Mean,SD,")
+    assert len(lines) == 7
+
