@@ -66,6 +66,14 @@ class Distribution:
     def std(self) -> float:
         return float(np.std(self.samples)) if self.samples.size else float("nan")
 
+    @property
+    def coefficient_of_variation(self) -> float:
+        """Relative spread (SD / mean), or NaN when undefined."""
+        mean = self.mean
+        if not self.samples.size or not np.isfinite(mean) or mean == 0:
+            return float("nan")
+        return float(self.std / abs(mean))
+
     def ci(self, level: float = 0.90) -> tuple[float, float]:
         if not self.samples.size:
             return (float("nan"), float("nan"))
