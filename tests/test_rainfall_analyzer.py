@@ -100,3 +100,37 @@ def test_wet_dry_days_and_average_daily_rainfall():
     assert series.average_daily_mm == pytest.approx(10.0)
     assert series.wet_days_count(threshold_mm=15.0) == 1
 
+
+def test_intensity_label_event_window_and_csv_export():
+    from core.rainfall_analyzer import (
+        RainfallBundle,
+        compute_event_window_stats,
+        rainfall_intensity_label,
+        rainfall_summary_to_csv,
+    )
+
+    assert rainfall_intensity_label(0.2) == "Dry"
+    assert rainfall_intensity_label(5.0) == "Light"
+    assert rainfall_intensity_label(20.0) == "Moderate"
+    assert rainfall_intensity_label(45.0) == "Heavy"
+    assert rainfall_intensity_label(80.0) == "Very heavy"
+    assert rainfall_intensity_label(130.0) == "Extreme"
+
+    series = RainfallSeries(
+        station="Gauge E",
+        latitude=None,
+        longitude=None,
+        distance_km=2.5,
+        dates=[date(2023, 8, 10), date(2023, 8, 11), date(2023, 8, 12)],
+        values_mm=[15.0, 50.0, 5.0],
+        source="csv",
+    )
+    stats = compute_event_window_stats(series, date(2023, 8, 11))
+    assert stats == {"before_mm": 15.0, "event_day_mm": 50.0, "after_mm": 5.0, "total_mm": 70.0}
+
+    bundle = RainfallBundle([series], "csv", True, "ok")
+    csv_text = rainfall_summary_to_csv(bundle)
+    assert "station,distance_km,total_mm" in csv_text
+    assert "Gauge E,2.50,70.0" in csv_text
+    assert "Heavy" in csv_text
+
