@@ -82,6 +82,14 @@ class Distribution:
         q25, q75 = np.percentile(self.samples, [25.0, 75.0])
         return float(q75 - q25)
 
+    def percentile(self, q: float) -> float:
+        """Return the q-th percentile (0..100) of the samples."""
+        if not self.samples.size:
+            return float("nan")
+        if not 0.0 <= q <= 100.0:
+            raise ValueError("Percentile must be between 0 and 100.")
+        return float(np.percentile(self.samples, q))
+
     def ci(self, level: float = 0.90) -> tuple[float, float]:
         if not self.samples.size:
             return (float("nan"), float("nan"))
