@@ -204,6 +204,12 @@ class RainfallSeries:
     def total_mm(self) -> float:
         return float(sum(v for v in self.values_mm if v is not None))
 
+    @property
+    def average_daily_mm(self) -> float:
+        """Mean daily rainfall across non-null days."""
+        vals = [v for v in self.values_mm if v is not None]
+        return float(sum(vals) / len(vals)) if vals else 0.0
+
     def peak(self) -> tuple[date, float] | None:
         pairs = [(d, v) for d, v in zip(self.dates, self.values_mm) if v is not None]
         return max(pairs, key=lambda p: p[1]) if pairs else None
