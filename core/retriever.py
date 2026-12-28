@@ -425,3 +425,16 @@ def filter_chunks_by_keyword(chunks: list[WitnessChunk], query: str) -> list[Wit
         if needle in haystack:
             out.append(chunk)
     return out
+
+
+def chunk_word_counts(chunks: list[WitnessChunk]) -> dict[str, float]:
+    """Return total, min, max, and average word counts across witness statements."""
+    if not chunks:
+        return {"total_words": 0, "min_words": 0, "max_words": 0, "avg_words": 0.0}
+    counts = [len((c.statement or "").split()) for c in chunks]
+    return {
+        "total_words": sum(counts),
+        "min_words": min(counts),
+        "max_words": max(counts),
+        "avg_words": round(sum(counts) / len(counts), 1),
+    }
