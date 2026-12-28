@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from core.state import reset_all
+from core.state import clear_activity, reset_all
 from ui import nav
 from ui.components import _html, esc, page_header
 
@@ -23,6 +23,10 @@ def render() -> None:
         "Four steps take you from raw evidence to a report an engineer can check.",
     )
     st.markdown('<div class="ls-steps"></div>', unsafe_allow_html=True)
+    completed = sum(1 for _, _, _, flag in STEPS if st.session_state.get(flag))
+    if completed:
+        st.progress(completed / len(STEPS))
+        st.caption(f"Progress: {completed} of {len(STEPS)} steps completed.")
     for i, (key, title, text, flag) in enumerate(STEPS, start=1):
         row = st.container(key=f"step_{key}")
         left, right = row.columns([5, 1], vertical_alignment="center")
