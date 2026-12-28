@@ -132,7 +132,10 @@ class SentenceTransformerEmbedder(BaseEmbedder):
     def __init__(self, settings: Settings) -> None:
         self.model_name = settings.local_embedding_model
         self._model = _get_sentence_transformer(self.model_name)
-        self._dim = int(self._model.get_sentence_embedding_dimension())
+        dim_fn = getattr(self._model, "get_embedding_dimension", None)
+        if dim_fn is None:
+            dim_fn = self._model.get_sentence_embedding_dimension
+        self._dim = int(dim_fn())
 
     def embed(self, texts: list[str]) -> np.ndarray:
         if not texts:
