@@ -4,8 +4,16 @@ from __future__ import annotations
 import core.state as state_mod
 
 
+class _AttrDict(dict):
+    def __getattr__(self, key):
+        return self[key]
+
+    def __setattr__(self, key, value):
+        self[key] = value
+
+
 def test_state_helpers_with_mock_session_state(monkeypatch):
-    fake_state: dict = {}
+    fake_state = _AttrDict()
     monkeypatch.setattr(state_mod.st, "session_state", fake_state)
 
     state_mod.init_state()
