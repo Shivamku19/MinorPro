@@ -208,6 +208,10 @@ class RainfallSeries:
         pairs = [(d, v) for d, v in zip(self.dates, self.values_mm) if v is not None]
         return max(pairs, key=lambda p: p[1]) if pairs else None
 
+    def wet_days_count(self, threshold_mm: float = 1.0) -> int:
+        """Count days with rainfall at or above ``threshold_mm``."""
+        return sum(1 for v in self.values_mm if v is not None and v >= threshold_mm)
+
 
 @dataclass
 class RainfallBundle:
