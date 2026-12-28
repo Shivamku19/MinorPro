@@ -258,3 +258,10 @@ def classify_landslide_size(volume_m3: float) -> str:
     if volume_m3 < 50_000:
         return "Large"
     return "Very large"
+
+
+def estimated_mass_tonnes(volume_m3: float, density_t_m3: float = 1.8) -> float:
+    """Estimate debris mass in metric tonnes assuming bulk soil density."""
+    if volume_m3 < 0 or density_t_m3 <= 0:
+        raise GeometryError("Volume cannot be negative and density must be positive.")
+    return volume_m3 * density_t_m3
