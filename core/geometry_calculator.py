@@ -137,6 +137,29 @@ class GeometryResult:
         """Height-to-width ratio of the scar, or 0 if width is zero."""
         return self.scar_height_m / self.scar_width_m if self.scar_width_m > 0 else 0.0
 
+    def to_dict(self) -> dict:
+        """Return a JSON-ready dictionary of all computed geometry fields."""
+        return {
+            "s_v_m_per_px": round(self.s_v, 6),
+            "s_h_m_per_px": round(self.s_h, 6),
+            "scar_height_m": round(self.scar_height_m, 3),
+            "scar_width_m": round(self.scar_width_m, 3),
+            "scar_area_m2": round(self.scar_area_m2, 2),
+            "scar_aspect_ratio": round(self.scar_aspect_ratio, 3),
+            "debris_fraction": round(self.debris_fraction, 4),
+            "debris_height_max_m": round(self.debris_height_max_m, 3),
+            "debris_height_avg_m": round(self.debris_height_avg_m, 3),
+            "debris_area_px": self.debris_area_px,
+            "debris_area_m2": round(self.debris_area_m2, 2),
+            "alpha": round(self.alpha, 5),
+            "perspective": self.perspective,
+            "deposition_angle_deg": self.deposition_angle_deg,
+            "debris_volume_m3": round(self.debris_volume_m3, 2),
+            "size_class": classify_landslide_size(self.debris_volume_m3),
+            "estimated_mass_tonnes": round(estimated_mass_tonnes(self.debris_volume_m3), 1),
+            "warnings": list(self.warnings),
+        }
+
     def steps(self) -> list[dict]:
         """Ordered calculation trace for display in the report."""
         sb = self.scar_bbox or (0, 0, 0, 0)
