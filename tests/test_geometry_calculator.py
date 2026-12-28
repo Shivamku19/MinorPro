@@ -246,3 +246,15 @@ def test_scar_area_aspect_ratio_size_and_mass():
     assert estimated_mass_tonnes(100.0, 1.8) == pytest.approx(180.0)
     with pytest.raises(GeometryError):
         estimated_mass_tonnes(-1.0)
+
+
+def test_geometry_to_dict_contains_expected_keys():
+    g = compute_geometry(
+        scar_bbox=(0, 0, 200, 100), debris_bbox=(0, 50, 200, 150),
+        debris_area_px=10_000, s_v=0.2, s_h=0.1, perspective="above",
+    )
+    payload = g.to_dict()
+    assert payload["size_class"] in {"Small", "Medium", "Large", "Very large", "Very small"}
+    assert payload["scar_area_m2"] == pytest.approx(400.0)
+    assert payload["estimated_mass_tonnes"] > 0
+    assert payload["perspective"] == "above"
