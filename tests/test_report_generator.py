@@ -88,3 +88,13 @@ def test_build_investigation_json_exports_valid_json():
     assert parsed["witness"]["summary"] == "Witnesses heard a loud rumble."
     assert parsed["oversight_flags"] == ["Check scale reference."]
 
+
+def test_report_completeness_score():
+    from core.report_generator import report_completeness_score
+
+    empty_bundle = ReportBundle()
+    assert report_completeness_score(empty_bundle) == (0, 4)
+
+    partial = ReportBundle(summary_markdown="Some timeline.")
+    assert report_completeness_score(partial) == (1, 4)
+
