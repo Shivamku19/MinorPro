@@ -291,3 +291,13 @@ Running the full pipeline on the bundled demonstration datasets in Local Mode pr
 * **Module B (`Phakding_Himalayan_Slide.jpg`):** 3 instances (scar `0.66`, debris `0.78`, debris mask `1,781,005 px`), `H_s = 51.2 m`, `W_s = 24.6 m`, `H_d,ave = 10.11 m`, `V_d = 15,193 m³` (`α = 2.3662`); parametric Monte Carlo median `15,075 m³` (`90% CI: 10,752 – 20,604 m³`, `9,964/10,000` valid samples)
 * **Module C (ERA5, Malin 2014):** event day `70.3 mm`, 3-day antecedent `192.5 mm`, 14-day antecedent `515.0 mm`, window peak `77.8 mm` on 23 July 2014
 * **Module D:** consolidated investigation PDF written to `outputs/landslide_investigation_report_*.pdf`
+
+---
+
+## 14. Additional exports & quick helpers
+
+* **Report exports:** download the final investigation as **PDF**, **JSON**, or **Markdown**, with a live section completeness bar.
+* **Geometry & uncertainty exports:** download computed geometry as **JSON** (including scar area, aspect ratio, size class, and estimated debris mass) and Monte Carlo summaries or raw samples as **CSV**.
+* **Rainfall summary:** inspect wet/dry day counts, daily averages, and peak intensity labels, and download the station summary as **CSV**.
+* **Witness review:** view statement word-count stats and top mentioned keywords directly inside the human-in-the-loop review panel.
+* **Health check:** run `python scripts/health_check.py --json` for machine-readable setup and speed diagnostics.
