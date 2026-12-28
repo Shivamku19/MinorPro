@@ -16,6 +16,8 @@ from core.rainfall_analyzer import (
     find_peaks,
     geocode,
     load_rainfall_csv,
+    rainfall_intensity_label,
+    rainfall_summary_to_csv,
     rolling_cumulative_max,
     summarise_rainfall,
 )
@@ -146,13 +148,16 @@ def render() -> None:
                 ser.station,
                 f"{ser.distance_km:.2f} km" if ser.distance_km is not None else "—",
                 f"{ser.total_mm:.1f}",
+                f"{ser.average_daily_mm:.1f}",
+                f"{ser.wet_days_count()}",
                 pk[0].strftime("%d %b %Y") if pk else "—",
-                f"{pk[1]:.1f}" if pk else "—",
+                f"{pk[1]:.1f} ({rainfall_intensity_label(pk[1])})" if pk else "—",
             ])
         table(
-            ["Station / Grid cell", "Distance", "Window total (mm)", "Peak date", "Peak (mm)"],
+            ["Station / Grid cell", "Distance", "Window total (mm)", "Avg/day (mm)",
+             "Wet days", "Peak date", "Peak (mm)"],
             station_rows,
-            mono=(1, 2, 4),
+            mono=(1, 2, 3, 4, 6),
         )
 
         peaks = find_peaks(bundle, event_date, top_n=3)
