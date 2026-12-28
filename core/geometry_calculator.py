@@ -288,3 +288,12 @@ def estimated_mass_tonnes(volume_m3: float, density_t_m3: float = 1.8) -> float:
     if volume_m3 < 0 or density_t_m3 <= 0:
         raise GeometryError("Volume cannot be negative and density must be positive.")
     return volume_m3 * density_t_m3
+
+
+def correction_sensitivity_note(deposition_angle_deg: float = 25.0) -> str:
+    """Explain how much ground-level angle correction scales the volume."""
+    alpha = correction_factor("ground", deposition_angle_deg)
+    return (
+        f"Ground-level photos multiply planar volume by {alpha:.2f}x "
+        f"(at {deposition_angle_deg:g} deg slope angle) compared with overhead photos."
+    )
