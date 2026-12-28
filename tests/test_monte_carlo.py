@@ -280,3 +280,14 @@ def test_monte_carlo_to_csv_exports_header_and_rows():
     assert lines[0].startswith("sample,scar_height_m,")
     assert len(lines) == mc.n_valid + 1
 
+
+def test_distribution_cv_iqr_and_percentile():
+    from core.monte_carlo import Distribution
+
+    dist = Distribution("Test", "m", np.array([10.0, 20.0, 30.0, 40.0, 50.0]))
+    assert dist.percentile(50.0) == pytest.approx(30.0)
+    assert dist.iqr == pytest.approx(20.0)
+    assert dist.coefficient_of_variation == pytest.approx(dist.std / 30.0)
+    with pytest.raises(ValueError):
+        dist.percentile(120.0)
+
