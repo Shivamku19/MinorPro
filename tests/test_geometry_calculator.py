@@ -226,3 +226,23 @@ def test_zero_mask_area_warns_and_gives_zero_volume():
     )
     assert g.debris_volume_m3 == 0.0
     assert any("zero pixel area" in w for w in g.warnings)
+
+
+def test_scar_area_aspect_ratio_size_and_mass():
+    from core.geometry_calculator import classify_landslide_size, estimated_mass_tonnes
+
+    g = compute_geometry(
+        scar_bbox=(0, 0, 200, 100), debris_bbox=(0, 50, 200, 150),
+        debris_area_px=10_000, s_v=0.2, s_h=0.1, perspective="above",
+    )
+    assert g.scar_area_m2 == pytest.approx(20.0 * 20.0)
+    assert g.scar_aspect_ratio == pytest.approx(1.0)
+    assert classify_landslide_size(0) == "Not estimated"
+    assert classify_landslide_size(25) == "Very small"
+    assert classify_landslide_size(250) == "Small"
+    assert classify_landslide_size(2_500) == "Medium"
+    assert classify_landslide_size(25_000) == "Large"
+    assert classify_landslide_size(100_000) == "Very large"
+    assert estimated_mass_tonnes(100.0, 1.8) == pytest.approx(180.0)
+    with pytest.raises(GeometryError):
+        estimated_mass_tonnes(-1.0)
