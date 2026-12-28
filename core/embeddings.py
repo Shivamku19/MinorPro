@@ -124,6 +124,13 @@ def _get_sentence_transformer(model_name: str):
     return _ST_MODEL_CACHE[model_name]
 
 
+def clear_embedding_model_cache() -> int:
+    """Drop cached sentence-transformer models from memory."""
+    removed = len(_ST_MODEL_CACHE)
+    _ST_MODEL_CACHE.clear()
+    return removed
+
+
 class SentenceTransformerEmbedder(BaseEmbedder):
     """Local neural sentence encoder (no API key required)."""
 
