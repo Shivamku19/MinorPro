@@ -164,6 +164,20 @@ class MonteCarloResult:
             writer.writerow([idx, f"{hs:.4f}", f"{ws:.4f}", f"{hd:.4f}", f"{vol:.4f}", f"{sv:.6f}", f"{sh:.6f}"])
         return buf.getvalue()
 
+    def to_summary_csv(self) -> str:
+        """Export the compact summary statistics table as CSV."""
+        import csv
+        import io
+
+        rows = self.summary_table()
+        if not rows:
+            return ""
+        buf = io.StringIO()
+        writer = csv.DictWriter(buf, fieldnames=list(rows[0].keys()))
+        writer.writeheader()
+        writer.writerows(rows)
+        return buf.getvalue()
+
 
 # --------------------------------------------------------------------------- #
 # Core simulation
