@@ -127,6 +127,11 @@ class GeometryResult:
     debris_bbox: BBox | None = None
     warnings: list[str] = field(default_factory=list)
 
+    @property
+    def scar_area_m2(self) -> float:
+        """Approximate bounding-box area of the scar in square metres."""
+        return self.scar_height_m * self.scar_width_m
+
     def steps(self) -> list[dict]:
         """Ordered calculation trace for display in the report."""
         sb = self.scar_bbox or (0, 0, 0, 0)
