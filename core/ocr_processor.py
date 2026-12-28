@@ -62,14 +62,14 @@ def ocr_pdf_page(pdf_path: str, page_number: int, dpi: int = 200, lang: str = "e
 
     ``page_number`` is 1-indexed to match how pages are cited in reports.
     """
-    import fitz  # PyMuPDF
+    import pymupdf  # PyMuPDF
     from PIL import Image
 
-    with fitz.open(pdf_path) as doc:
+    with pymupdf.open(pdf_path) as doc:
         if not 1 <= page_number <= doc.page_count:
             raise IndexError(f"page {page_number} out of range (1..{doc.page_count})")
         page = doc.load_page(page_number - 1)
         zoom = dpi / 72.0
-        pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom))
+        pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom))
         image = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
     return ocr_image(image, lang=lang)
