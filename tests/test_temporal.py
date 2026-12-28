@@ -55,3 +55,18 @@ def test_infer_event_date_and_format_day_offset():
     assert format_day_offset(-0.01, event) == "Immediately before the failure"
     assert format_day_offset(None, event) == "Timing not stated"
     assert parse_relative_days("the next day") == 1
+
+
+def test_extra_dayparts_and_formatting_helpers():
+    from core.temporal import format_minute_of_day, relative_day_label
+
+    assert parse_clock("cracks seen at dawn") == 5 * 60 + 30
+    assert parse_clock("heard noise near dusk") == 18 * 60 + 30
+    assert format_minute_of_day(5 * 60 + 5) == "05:05"
+    assert format_minute_of_day(None) == "Unknown"
+    assert format_minute_of_day(24 * 60) == "Unknown"
+    assert relative_day_label(0) == "Event day"
+    assert relative_day_label(-1) == "1 day before"
+    assert relative_day_label(-3) == "3 days before"
+    assert relative_day_label(1) == "1 day after"
+    assert relative_day_label(4) == "4 days after"
