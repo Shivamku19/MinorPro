@@ -438,3 +438,28 @@ def chunk_word_counts(chunks: list[WitnessChunk]) -> dict[str, float]:
         "max_words": max(counts),
         "avg_words": round(sum(counts) / len(counts), 1),
     }
+
+
+_STOPWORDS = frozenset({
+    "the", "and", "for", "that", "this", "with", "from", "were", "was", "are",
+    "have", "has", "had", "not", "but", "they", "their", "there", "then", "than",
+    "into", "about", "after", "before", "when", "where", "which", "while", "also",
+    "could", "would", "should", "been", "being", "said", "heard", "saw", "seen",
+    "near", "around", "over", "under", "very", "more", "some", "such", "only",
+    "each", "other", "both", "through", "during", "until", "against", "between",
+})
+
+
+def top_keywords(chunks: list[WitnessChunk], top_n: int = 8) -> list[tuple[str, int]]:
+    """Return the most frequent content words across witness statements."""
+    import re
+    from collections import Counter
+
+    if top_n <= 0 or not chunks:
+        return []
+    counts: Counter[str] = Counter()
+    for c in chunks:
+        for word in re.findall(r"[a-zA-Z]{4,}", (c.statement or "").lower()):
+            if word not in _STOPWORDS:
+                counts[word] += 1
+    return counts.most_common(top_n)
