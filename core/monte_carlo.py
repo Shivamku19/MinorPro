@@ -74,6 +74,14 @@ class Distribution:
             return float("nan")
         return float(self.std / abs(mean))
 
+    @property
+    def iqr(self) -> float:
+        """Interquartile range (75th minus 25th percentile)."""
+        if not self.samples.size:
+            return float("nan")
+        q25, q75 = np.percentile(self.samples, [25.0, 75.0])
+        return float(q75 - q25)
+
     def ci(self, level: float = 0.90) -> tuple[float, float]:
         if not self.samples.size:
             return (float("nan"), float("nan"))
