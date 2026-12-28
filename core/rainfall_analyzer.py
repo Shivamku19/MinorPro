@@ -141,6 +141,13 @@ class GeocodeResult:
 _GEOCODE_CACHE: dict[str, GeocodeResult] = {}
 
 
+def clear_geocode_cache() -> int:
+    """Clear remembered map lookups and return how many entries were dropped."""
+    removed = len(_GEOCODE_CACHE)
+    _GEOCODE_CACHE.clear()
+    return removed
+
+
 def geocode(query: str, settings: Settings | None = None) -> GeocodeResult:
     """Resolve a place name to coordinates. Raises on failure."""
     settings = settings or get_settings()
