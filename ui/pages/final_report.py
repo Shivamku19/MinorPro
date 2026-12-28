@@ -115,6 +115,9 @@ def render() -> None:
         ("Rainfall", ss.get("rainfall_bundle") is not None),
     ]
     section(1, "What goes in")
+    done_count, total_count = report_completeness_score(_build_bundle())
+    st.progress(done_count / total_count if total_count else 0.0)
+    st.caption(f"{done_count} of {total_count} core sections ready ({int(done_count / total_count * 100)}%).")
     for name, ok in checks:
         st.markdown(f"{'✓' if ok else '○'}&nbsp;&nbsp;{name}" if ok
                     else f"<span style='color:var(--muted)'>○&nbsp;&nbsp;{name}</span>",
