@@ -132,6 +132,11 @@ class GeometryResult:
         """Approximate bounding-box area of the scar in square metres."""
         return self.scar_height_m * self.scar_width_m
 
+    @property
+    def scar_aspect_ratio(self) -> float:
+        """Height-to-width ratio of the scar, or 0 if width is zero."""
+        return self.scar_height_m / self.scar_width_m if self.scar_width_m > 0 else 0.0
+
     def steps(self) -> list[dict]:
         """Ordered calculation trace for display in the report."""
         sb = self.scar_bbox or (0, 0, 0, 0)
