@@ -159,6 +159,12 @@ def render() -> None:
             station_rows,
             mono=(1, 2, 3, 4, 6),
         )
+        st.download_button(
+            "Download station summary (CSV)",
+            data=rainfall_summary_to_csv(bundle).encode("utf-8"),
+            file_name="rainfall_summary.csv",
+            mime="text/csv",
+        )
 
         peaks = find_peaks(bundle, event_date, top_n=3)
         if peaks:
