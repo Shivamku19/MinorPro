@@ -150,6 +150,13 @@ def strip_running_headers(
 _PARSED_PDF_CACHE: dict[tuple[str, int, int, bool, int], ParsedDocument] = {}
 
 
+def clear_pdf_cache() -> int:
+    """Clear cached parsed PDF documents and return how many entries were dropped."""
+    removed = len(_PARSED_PDF_CACHE)
+    _PARSED_PDF_CACHE.clear()
+    return removed
+
+
 def parse_pdf(path: str | Path, *, enable_ocr: bool = True, ocr_dpi: int = 200) -> ParsedDocument:
     """Parse a PDF into per-page text, falling back to OCR for scanned pages."""
     import pymupdf  # PyMuPDF
