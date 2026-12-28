@@ -90,3 +90,16 @@ def reset_all() -> None:
     for key in ("geocode", "rainfall_bundle", "rainfall_findings", "last_report_path", "activity"):
         st.session_state[key] = DEFAULTS[key]
     st.session_state["theme_mode"] = theme
+
+
+def has_any_data() -> bool:
+    """Return True if any core workflow step has produced results."""
+    return any(
+        bool(st.session_state.get(key))
+        for key in ("doc", "summary", "image_path", "geometry", "rainfall_bundle")
+    )
+
+
+def clear_activity() -> None:
+    """Clear only the recent activity log without touching investigation data."""
+    st.session_state["activity"] = []
