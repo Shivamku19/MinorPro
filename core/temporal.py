@@ -56,11 +56,15 @@ RELATIVE_DAYS: list[tuple[str, float]] = [
 # Rough minute-of-day anchors for vague parts of the day.
 DAYPART_MINUTES = {
     "early morning": 6 * 60,
+    "dawn": 5 * 60 + 30,
+    "sunrise": 6 * 60,
     "morning": 9 * 60,
     "midday": 12 * 60,
     "noon": 12 * 60,
     "lunchtime": 12 * 60 + 30,
     "afternoon": 15 * 60,
+    "dusk": 18 * 60 + 30,
+    "sunset": 18 * 60 + 30,
     "evening": 19 * 60,
     "night": 22 * 60,
     "midnight": 0,
