@@ -19,8 +19,10 @@ from core.retriever import (
     DPRRetriever,
     EmbeddingRetriever,
     benchmark_retrievers,
+    chunk_word_counts,
     filter_chunks_by_keyword,
     project_embeddings_2d,
+    top_keywords,
 )
 from core.semantic_chunker import build_chunks, classify_categories
 from core.source_attribution import strip_unsupported, verify_summary
@@ -71,6 +73,11 @@ def _render_chunk_review(doc, chunks) -> None:
         st.caption(f"Note: {w}")
 
     with st.expander("Review & edit witness chunks (human-in-the-loop)"):
+        wc = chunk_word_counts(chunks)
+        st.caption(
+            f"{len(chunks)} statements · {wc['total_words']:,} total words "
+            f"(avg {wc['avg_words']} words/statement, range {wc['min_words']}–{wc['max_words']})."
+        )
         search_kw = st.text_input(
             "Quick filter statements",
             placeholder="Type a word or witness number (e.g. rain, W1)...",
