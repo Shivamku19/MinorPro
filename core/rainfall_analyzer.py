@@ -537,3 +537,25 @@ def rainfall_intensity_label(daily_mm: float) -> str:
     if daily_mm < 115.0:
         return "Very heavy"
     return "Extreme"
+
+
+def compute_event_window_stats(series: RainfallSeries, event_date: date) -> dict[str, float]:
+    """Split rainfall totals into before, on, and after the event date."""
+    before = 0.0
+    on_day = 0.0
+    after = 0.0
+    for d, v in zip(series.dates, series.values_mm):
+        amount = float(v or 0.0)
+        if d < event_date:
+            before += amount
+        elif d == event_date:
+            on_day += amount
+        else:
+            after += amount
+    total = before + on_day + after
+    return {
+        "before_mm": round(before, 1),
+        "event_day_mm": round(on_day, 1),
+        "after_mm": round(after, 1),
+        "total_mm": round(total, 1),
+    }
