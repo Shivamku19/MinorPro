@@ -26,26 +26,25 @@ from core.reference_detection import ReferenceObject  # noqa: E402
 from core.vector_store import VectorStore  # noqa: E402
 
 
-def main() -> int:
-    settings = get_settings()
-    print("=== Landslide Investigation AI: Health Check ===")
-    print(f"Mode: {'API Mode' if settings.llm_available else 'Local Mode (no API key)'}")
+def main(argv: list[str] | None = None) -> int:
+    import json
 
+    args = set(sys.argv[1:] if argv is None else argv)
+    as_json = "--json" in args
+    settings = get_settings()
     weights = [
         MODELS_DIR / "landslide_yolov8n_seg.pt",
         MODELS_DIR / "yolov8n.pt",
     ]
-    for w in weights:
-        status = "OK" if w.exists() else "MISSING"
-        print(f"Model {w.name}: {status}")
-
-    for label, folder in (
-        ("Sample witness reports", SAMPLE_REPORTS_DIR),
-        ("Sample images", SAMPLE_IMAGES_DIR),
-        ("Sample rainfall CSVs", SAMPLE_RAINFALL_DIR),
-    ):
-        count = len(list(folder.glob("*")))
-        print(f"{label}: {count} file(s)")
+    model_status = {w.name: ("OK" if w.exists() else "MISSING") for w in weights}
+    samples = {
+        label: len(list(folder.glob("*")))
+        for label, folder in (
+            ("sample_witness_reports", SAMPLE_REPORTS_DIR),
+            ("sample_images", SAMPLE_IMAGES_DIR),
+            ("sample_rainfall_csvs", SAMPLE_RAINFALL_DIR),
+        )
+    }
 
     t0 = time.perf_counter()
     v = ReferenceObject("vertical", "pole", (0, 0, 10, 100), 3.0, 2.8, 3.2, 9.0)
@@ -59,14 +58,33 @@ def main() -> int:
         n_samples=10_000,
         seed=42,
     )
-    mc_ms = (time.perf_counter() - t0) * 1000.0
-    print(f"Monte Carlo (10,000 samples): {mc.n_valid} valid in {mc_ms:.1f} ms")
+    mc_ms = round((time.perf_counter() - t0) * 1000.0, 1)
 
     t1 = time.perf_counter()
     store = VectorStore(64, backend="numpy")
     store.add(np.random.default_rng(0).normal(size=(500, 64)).astype(np.float32), [{"i": i} for i in range(500)])
     hits = store.search(np.ones(64, dtype=np.float32), top_k=10)
-    vs_ms = (time.perf_counter() - t1) * 1000.0
+    vs_ms = round((time.perf_counter() - t1) * 1000.0, 1)
+
+    if as_json:
+        print(json.dumps({
+            "mode": "api" if settings.llm_available else "local",
+            "models": model_status,
+            "samples": samples,
+            "monte_carlo_valid": mc.n_valid,
+            "monte_carlo_ms": mc_ms,
+            "vector_search_hits": len(hits),
+            "vector_search_ms": vs_ms,
+        }, indent=2))
+        return 0
+
+    print("=== Landslide Investigation AI: Health Check ===")
+    print(f"Mode: {'API Mode' if settings.llm_available else 'Local Mode (no API key)'}")
+    for name, status in model_status.items():
+        print(f"Model {name}: {status}")
+    for label, count in samples.items():
+        print(f"{label}: {count} file(s)")
+    print(f"Monte Carlo (10,000 samples): {mc.n_valid} valid in {mc_ms:.1f} ms")
     print(f"Vector search (500 items, top 10): {len(hits)} hits in {vs_ms:.1f} ms")
     print("Health check passed.")
     return 0
