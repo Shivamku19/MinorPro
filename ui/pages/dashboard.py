@@ -42,6 +42,9 @@ def render() -> None:
         with st.expander("Recent activity"):
             for entry in activity[:8]:
                 st.caption(entry)
+            if st.button("Clear activity log", key="clear_activity_btn"):
+                clear_activity()
+                st.rerun()
 
     if st.button("Start a new case", help="Clear the current results and begin fresh"):
         reset_all()
