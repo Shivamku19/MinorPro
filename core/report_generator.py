@@ -668,3 +668,49 @@ def report_completeness_score(bundle: ReportBundle) -> tuple[int, int]:
         bundle.rainfall_bundle is not None and bool(getattr(bundle.rainfall_bundle, "series", None)),
     ]
     return sum(checks), len(checks)
+
+
+def build_investigation_markdown(bundle: ReportBundle) -> str:
+    """Export a readable Markdown summary of the investigation bundle."""
+    lines = [
+        f"# {bundle.title}",
+        "",
+        f"*{bundle.subtitle}*",
+        "",
+        f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
+        "",
+    ]
+    if bundle.summary_markdown:
+        lines.extend(["## Witness Timeline", "", bundle.summary_markdown.strip(), ""])
+    if bundle.geometry is not None:
+        g = bundle.geometry
+        lines.extend([
+            "## Landslide Geometry",
+            "",
+            f"- Scar height: {g.scar_height_m:.2f} m",
+            f"- Scar width: {g.scar_width_m:.2f} m",
+            f"- Average debris depth: {g.debris_height_avg_m:.2f} m",
+            f"- Debris volume: {g.debris_volume_m3:,.1f} m³",
+            "",
+        ])
+    if bundle.monte_carlo is not None:
+        mc = bundle.monte_carlo
+        lo, hi = mc.debris_volume.ci(mc.ci_level)
+        lines.extend([
+            "## Uncertainty (Monte Carlo)",
+            "",
+            f"- Mode: {mc.mode}",
+            f"- Valid samples: {mc.n_valid:,}",
+            f"- Median volume: {mc.debris_volume.median:,.1f} m³",
+            f"- {int(mc.ci_level * 100)}% interval: [{lo:,.1f}, {hi:,.1f}] m³",
+            "",
+        ])
+    if bundle.rainfall_findings:
+        lines.extend(["## Rainfall Findings", ""])
+        lines.extend(f"- {f}" for f in bundle.rainfall_findings)
+        lines.append("")
+    if bundle.oversight_flags:
+        lines.extend(["## Oversight Flags", ""])
+        lines.extend(f"- {flag}" for flag in bundle.oversight_flags)
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
