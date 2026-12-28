@@ -559,3 +559,30 @@ def compute_event_window_stats(series: RainfallSeries, event_date: date) -> dict
         "after_mm": round(after, 1),
         "total_mm": round(total, 1),
     }
+
+
+def rainfall_summary_to_csv(bundle: RainfallBundle) -> str:
+    """Export per-station rainfall summary stats as a CSV string."""
+    import csv
+    import io
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow([
+        "station", "distance_km", "total_mm", "average_daily_mm",
+        "wet_days", "dry_days", "peak_date", "peak_mm", "peak_intensity",
+    ])
+    for s in bundle.series:
+        pk = s.peak()
+        writer.writerow([
+            s.station,
+            f"{s.distance_km:.2f}" if s.distance_km is not None else "",
+            f"{s.total_mm:.1f}",
+            f"{s.average_daily_mm:.2f}",
+            s.wet_days_count(),
+            s.dry_days_count(),
+            pk[0].isoformat() if pk else "",
+            f"{pk[1]:.1f}" if pk else "",
+            rainfall_intensity_label(pk[1]) if pk else "",
+        ])
+    return buf.getvalue()
