@@ -78,6 +78,10 @@ def _render_chunk_review(doc, chunks) -> None:
             f"{len(chunks)} statements · {wc['total_words']:,} total words "
             f"(avg {wc['avg_words']} words/statement, range {wc['min_words']}–{wc['max_words']})."
         )
+        kws = top_keywords(chunks, top_n=8)
+        if kws:
+            kw_text = ", ".join(f"{word} ({cnt})" for word, cnt in kws)
+            st.caption(f"Top mentioned words: {kw_text}")
         search_kw = st.text_input(
             "Quick filter statements",
             placeholder="Type a word or witness number (e.g. rain, W1)...",
