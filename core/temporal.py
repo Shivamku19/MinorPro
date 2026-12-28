@@ -246,3 +246,16 @@ def format_minute_of_day(minute: int | None) -> str:
     if minute is None or not 0 <= minute < 24 * 60:
         return "Unknown"
     return f"{minute // 60:02d}:{minute % 60:02d}"
+
+
+def relative_day_label(days: int) -> str:
+    """Short human label for an integer day offset from the event."""
+    if days == 0:
+        return "Event day"
+    if days == -1:
+        return "1 day before"
+    if days == 1:
+        return "1 day after"
+    if days < 0:
+        return f"{abs(days)} days before"
+    return f"{days} days after"
