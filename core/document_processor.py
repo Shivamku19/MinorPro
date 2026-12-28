@@ -152,7 +152,7 @@ _PARSED_PDF_CACHE: dict[tuple[str, int, int, bool, int], ParsedDocument] = {}
 
 def parse_pdf(path: str | Path, *, enable_ocr: bool = True, ocr_dpi: int = 200) -> ParsedDocument:
     """Parse a PDF into per-page text, falling back to OCR for scanned pages."""
-    import fitz  # PyMuPDF
+    import pymupdf  # PyMuPDF
 
     path = Path(path)
     if not path.exists():
@@ -169,7 +169,7 @@ def parse_pdf(path: str | Path, *, enable_ocr: bool = True, ocr_dpi: int = 200) 
 
     tables_by_page = _extract_tables(str(path))
 
-    with fitz.open(str(path)) as doc:
+    with pymupdf.open(str(path)) as doc:
         page_count = doc.page_count
         for i in range(page_count):
             page = doc.load_page(i)
