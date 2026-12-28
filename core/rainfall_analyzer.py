@@ -522,3 +522,18 @@ def rolling_cumulative_max(series: RainfallSeries, window_days: int = 3) -> tupl
             best_total = running
             best_end = pairs[i][0]
     return (best_end, float(best_total))
+
+
+def rainfall_intensity_label(daily_mm: float) -> str:
+    """Plain-language label for a daily rainfall total in millimetres."""
+    if daily_mm < 1.0:
+        return "Dry"
+    if daily_mm < 10.0:
+        return "Light"
+    if daily_mm < 35.0:
+        return "Moderate"
+    if daily_mm < 65.0:
+        return "Heavy"
+    if daily_mm < 115.0:
+        return "Very heavy"
+    return "Extreme"
