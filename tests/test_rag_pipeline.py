@@ -297,3 +297,17 @@ def test_aggregate_evaluations_computes_mean_and_sd():
     assert "±" in agg.nlp_metrics[0].format_mean_sd(2)
     assert agg.judge_available
     assert agg.judge_metrics[0].mean == pytest.approx(4.5)
+
+
+def test_chunk_word_counts_and_top_keywords(chunks):
+    from core.retriever import chunk_word_counts, top_keywords
+
+    wc = chunk_word_counts(chunks)
+    assert wc["total_words"] > 0
+    assert wc["min_words"] <= wc["avg_words"] <= wc["max_words"]
+    assert chunk_word_counts([])["total_words"] == 0
+
+    kws = top_keywords(chunks, top_n=5)
+    assert len(kws) <= 5
+    assert all(isinstance(w, str) and count >= 1 for w, count in kws)
+    assert top_keywords(chunks, top_n=0) == []
