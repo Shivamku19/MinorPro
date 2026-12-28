@@ -657,3 +657,14 @@ def build_investigation_json(bundle: ReportBundle) -> str:
         "oversight_flags": list(bundle.oversight_flags),
     }
     return json.dumps(payload, indent=2, default=str)
+
+
+def report_completeness_score(bundle: ReportBundle) -> tuple[int, int]:
+    """Return ``(completed, total)`` for the four core report sections."""
+    checks = [
+        bool(bundle.summary_markdown),
+        bundle.geometry is not None,
+        bundle.monte_carlo is not None,
+        bundle.rainfall_bundle is not None and bool(getattr(bundle.rainfall_bundle, "series", None)),
+    ]
+    return sum(checks), len(checks)
