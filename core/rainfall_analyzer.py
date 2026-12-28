@@ -212,6 +212,10 @@ class RainfallSeries:
         """Count days with rainfall at or above ``threshold_mm``."""
         return sum(1 for v in self.values_mm if v is not None and v >= threshold_mm)
 
+    def dry_days_count(self, threshold_mm: float = 1.0) -> int:
+        """Count days with rainfall strictly below ``threshold_mm``."""
+        return sum(1 for v in self.values_mm if v is not None and v < threshold_mm)
+
 
 @dataclass
 class RainfallBundle:
