@@ -304,3 +304,41 @@ def test_monte_carlo_to_summary_csv_has_six_rows():
     assert lines[0].startswith("Quantity,Unit,Median,Mean,SD,")
     assert len(lines) == 7
 
+
+def test_distribution_skewness_probability_percentiles_and_ci_width():
+    from core.monte_carlo import Distribution
+
+    dist = Distribution("Test", "m3", np.array([10.0, 12.0, 15.0, 20.0, 50.0]))
+    assert dist.skewness > 0
+    assert dist.probability_above(15.0) == pytest.approx(0.4)
+    pct_rows = dist.percentile_table((25.0, 50.0, 75.0))
+    assert [r["Percentile"] for r in pct_rows] == ["P25", "P50", "P75"]
+    assert dist.relative_ci_width_pct(0.90) > 0
+
+
+def test_monte_carlo_json_export_and_compare_runs():
+    import json
+    from core.monte_carlo import compare_runs
+
+    v1 = make_ref("vertical", 2.0, 1.8, 2.2, (0, 0, 10, 100))
+    v2 = make_ref("vertical", 3.0, 2.7, 3.3, (0, 0, 10, 100))
+    h = make_ref("horizontal", 4.5, 4.0, 5.0, (0, 0, 200, 10))
+    mc1 = simulate_parametric(
+        vertical_ref=v1, horizontal_ref=h,
+        scar_bbox=(0, 0, 400, 300), debris_bbox=(0, 150, 400, 320),
+        debris_area_px=5_000, n_samples=400, seed=7,
+    )
+    mc2 = simulate_parametric(
+        vertical_ref=v2, horizontal_ref=h,
+        scar_bbox=(0, 0, 400, 300), debris_bbox=(0, 150, 400, 320),
+        debris_area_px=5_000, n_samples=400, seed=7,
+    )
+
+    payload = json.loads(mc1.to_json())
+    assert payload["mode"] == "parametric"
+    assert len(payload["summary"]) == 6
+
+    diff = compare_runs(mc1, mc2)
+    assert diff["median_b_m3"] > diff["median_a_m3"]
+    assert diff["median_diff_pct"] > 0
+
