@@ -24,7 +24,12 @@ from core.retriever import (
     project_embeddings_2d,
     top_keywords,
 )
-from core.semantic_chunker import build_chunks, classify_categories
+from core.semantic_chunker import (
+    build_chunks,
+    category_counts,
+    chunks_to_csv,
+    classify_categories,
+)
 from core.source_attribution import strip_unsupported, verify_summary
 from core.state import log_activity, reset_module_a
 from core.summarizer import (
@@ -82,6 +87,17 @@ def _render_chunk_review(doc, chunks) -> None:
         if kws:
             kw_text = ", ".join(f"{word} ({cnt})" for word, cnt in kws)
             st.caption(f"Top mentioned words: {kw_text}")
+        cats = category_counts(chunks)
+        if cats:
+            cat_text = ", ".join(f"{k.replace('_', ' ')} ({v})" for k, v in cats.items())
+            st.caption(f"Topics found: {cat_text}")
+        st.download_button(
+            "Download all statements (CSV)",
+            data=chunks_to_csv(chunks).encode("utf-8"),
+            file_name=f"{Path(doc.filename).stem}_chunks.csv",
+            mime="text/csv",
+            key=f"dl_chunks_csv_{doc.filename}",
+        )
         search_kw = st.text_input(
             "Quick filter statements",
             placeholder="Type a word or witness number (e.g. rain, W1)...",
