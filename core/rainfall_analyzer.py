@@ -674,3 +674,24 @@ def daily_rainfall_to_csv(bundle: RainfallBundle, event_date: date | None = None
                 rainfall_intensity_label(amount),
             ])
     return buf.getvalue()
+
+
+def check_rainfall_thresholds(series: RainfallSeries, event_date: date) -> list[str]:
+    """Check if rainfall around the event crossed common heavy-rain levels."""
+    totals = antecedent_totals(series, event_date, windows=(1, 3, 7))
+    notes: list[str] = []
+    if totals["Event day"] >= 65.0:
+        notes.append(f"Event day rain was {totals['Event day']:.1f} mm (above 65 mm heavy rain mark).")
+    if totals["3-day antecedent (to event day)"] >= 150.0:
+        notes.append(
+            f"3-day total was {totals['3-day antecedent (to event day)']:.1f} mm "
+            "(above 150 mm 3-day mark)."
+        )
+    if totals["7-day antecedent (to event day)"] >= 250.0:
+        notes.append(
+            f"7-day total was {totals['7-day antecedent (to event day)']:.1f} mm "
+            "(above 250 mm 7-day mark)."
+        )
+    if not notes:
+        notes.append("Rainfall stayed below the preset heavy-rain marks in this window.")
+    return notes
