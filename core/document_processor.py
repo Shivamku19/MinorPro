@@ -73,6 +73,14 @@ class ParsedDocument:
             out.append("")
         return "\n".join(out)
 
+    def to_plain_text(self) -> str:
+        """Return the document as plain text with clear page dividers."""
+        parts: list[str] = []
+        for p in self.pages:
+            header = f"--- Page {p.page_number} ({p.source}, {p.char_count} chars) ---"
+            parts.append(f"{header}\n{p.text.strip()}")
+        return "\n\n".join(parts).rstrip() + "\n"
+
 
 def _extract_tables(pdf_path: str) -> dict[int, list[list[list[str]]]]:
     """Extract tables per page with pdfplumber (best-effort)."""
