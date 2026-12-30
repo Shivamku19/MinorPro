@@ -281,3 +281,14 @@ def daypart_label(minute: int | None) -> str:
     if minute < 20 * 60:
         return "Evening"
     return "Night"
+
+
+def sort_chunks_by_time(chunks: list, event_date: date | None = None) -> list:
+    """Sort witness chunks from earliest to latest using parsed time hints."""
+    return sorted(
+        chunks,
+        key=lambda chunk: parse_temporal(
+            f"{getattr(chunk, 'time_reference', '') or ''} {getattr(chunk, 'statement', '') or ''}",
+            event_date,
+        ).sort_key(event_date),
+    )
