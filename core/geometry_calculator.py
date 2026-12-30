@@ -204,6 +204,17 @@ class GeometryResult:
              "Value": f"{self.debris_volume_m3:,.1f} m3"},
         ]
 
+    def steps_to_csv(self) -> str:
+        """Export the ordered calculation steps as a CSV string."""
+        import csv
+        import io
+
+        buf = io.StringIO()
+        writer = csv.DictWriter(buf, fieldnames=["Step", "Symbol", "Formula", "Value"])
+        writer.writeheader()
+        writer.writerows(self.steps())
+        return buf.getvalue()
+
 
 def compute_geometry(
     *,
