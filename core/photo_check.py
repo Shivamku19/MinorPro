@@ -57,3 +57,15 @@ def check_photo(seg, coco_candidates) -> PhotoCheck:
             "No landslide scar or debris was found in this image. "
             "Upload a photo of the landslide site, or try a lower confidence threshold.")
     return PhotoCheck(True)
+
+
+def image_resolution_warning(width: int, height: int, min_side: int = 400) -> str | None:
+    """Return a short warning if the uploaded photo is very small."""
+    if width <= 0 or height <= 0:
+        return "Image size looks invalid."
+    if min(width, height) < min_side:
+        return (
+            f"This photo is small ({width} x {height} px). "
+            "A sharper photo makes reference boxes and volume estimates easier to trust."
+        )
+    return None
