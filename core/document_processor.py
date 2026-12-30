@@ -81,6 +81,18 @@ class ParsedDocument:
             parts.append(f"{header}\n{p.text.strip()}")
         return "\n\n".join(parts).rstrip() + "\n"
 
+    def page_summary(self) -> list[dict]:
+        """Return a simple summary row for each page in the document."""
+        return [
+            {
+                "page": p.page_number,
+                "source": p.source,
+                "chars": p.char_count,
+                "tables": len(p.tables),
+            }
+            for p in self.pages
+        ]
+
 
 def _extract_tables(pdf_path: str) -> dict[int, list[list[list[str]]]]:
     """Extract tables per page with pdfplumber (best-effort)."""
