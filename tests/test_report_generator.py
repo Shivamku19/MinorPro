@@ -114,3 +114,39 @@ def test_build_investigation_markdown_includes_sections():
     assert "## Rainfall Findings" in md
     assert "## Oversight Flags" in md
 
+
+def test_plain_text_missing_sections_and_zip_export():
+    import io
+    import zipfile
+    from core.report_generator import (
+        build_export_zip,
+        build_investigation_text,
+        missing_report_sections,
+    )
+
+    empty = ReportBundle()
+    assert missing_report_sections(empty) == [
+        "Witness timeline",
+        "Landslide geometry",
+        "Uncertainty range",
+        "Rainfall data",
+    ]
+
+    bundle = ReportBundle(
+        title="Malin Summary",
+        event_location="Malin, Pune",
+        summary_markdown="Heavy rain fell overnight.",
+        rainfall_findings=["Peak rain was 77.8 mm."],
+        oversight_flags=["Check scale bar."],
+    )
+    txt = build_investigation_text(bundle)
+    assert "MALIN SUMMARY" in txt
+    assert "Location: Malin, Pune" in txt
+    assert "THINGS TO DOUBLE-CHECK" in txt
+
+    raw_zip = build_export_zip(bundle)
+    with zipfile.ZipFile(io.BytesIO(raw_zip)) as zf:
+        names = set(zf.namelist())
+        assert {"investigation.json", "investigation.md", "investigation.txt"} <= names
+        assert "MALIN SUMMARY" in zf.read("investigation.txt").decode("utf-8")
+
