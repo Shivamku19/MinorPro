@@ -295,6 +295,22 @@ def bbox_from_mask(mask: np.ndarray) -> tuple[float, float, float, float] | None
     return (float(xs.min()), float(ys.min()), float(xs.max() + 1), float(ys.max() + 1))
 
 
+def touches_image_border(mask: np.ndarray, margin_px: int = 2) -> bool:
+    """Return True if a mask comes within ``margin_px`` pixels of any photo edge."""
+    if mask is None or mask.size == 0 or not mask.any():
+        return False
+    h, w = mask.shape[:2]
+    m = max(1, int(margin_px))
+    if h <= 2 * m or w <= 2 * m:
+        return bool(mask.any())
+    return bool(
+        mask[:m, :].any()
+        or mask[h - m :, :].any()
+        or mask[:, :m].any()
+        or mask[:, w - m :].any()
+    )
+
+
 # --------------------------------------------------------------------------- #
 # Visualisation
 # --------------------------------------------------------------------------- #
