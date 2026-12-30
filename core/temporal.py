@@ -28,17 +28,22 @@ MONTHS.update({m[:3].lower(): i for m, i in list(MONTHS.items())})
 
 # Relative day markers -> approximate day offset relative to the event.
 RELATIVE_DAYS: list[tuple[str, float]] = [
+    (r"\ba month before\b", -30),
     (r"\ba few weeks before\b", -21),
+    (r"\btwo weeks (?:before|earlier)\b", -14),
     (r"\bweeks before\b", -14),
     (r"\bthe week before\b", -7),
+    (r"\ba week (?:before|earlier)\b", -7),
     (r"\bseveral days (?:before|earlier)\b", -5),
     (r"\ba few days (?:before|earlier|previously)\b", -4),
     (r"\bthree or four days\b", -3.5),
     (r"\btwo or three days\b", -2.5),
     (r"\bthree days (?:before|earlier)\b", -3),
     (r"\btwo days (?:before|earlier)\b", -2),
+    (r"\bthe morning before\b", -1),
     (r"\bthe day before\b", -1),
     (r"\bthe previous (?:day|evening|night)\b", -1),
+    (r"\blast night\b", -1),
     (r"\byesterday\b", -1),
     (r"\bearlier that (?:day|morning|evening)\b", -0.1),
     (r"\bthat (?:morning|afternoon|evening|night)\b", 0),
