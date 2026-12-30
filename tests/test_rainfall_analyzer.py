@@ -134,3 +134,64 @@ def test_intensity_label_event_window_and_csv_export():
     assert "Gauge E,2.50,70.0" in csv_text
     assert "Heavy" in csv_text
 
+
+def test_streaks_event_share_spread_daily_csv_thresholds_and_peak_context():
+    from core.rainfall_analyzer import (
+        RainfallBundle,
+        check_rainfall_thresholds,
+        daily_rainfall_to_csv,
+        event_day_share_pct,
+        longest_dry_streak,
+        longest_wet_streak,
+        peak_day_context,
+        station_spread_summary,
+    )
+
+    s1 = RainfallSeries(
+        station="Gauge 1",
+        latitude=None,
+        longitude=None,
+        distance_km=1.0,
+        dates=[
+            date(2023, 8, 1),
+            date(2023, 8, 2),
+            date(2023, 8, 3),
+            date(2023, 8, 4),
+            date(2023, 8, 5),
+            date(2023, 8, 6),
+        ],
+        values_mm=[0.0, 0.2, 20.0, 80.0, 70.0, 0.0],
+        source="csv",
+    )
+    s2 = RainfallSeries(
+        station="Gauge 2",
+        latitude=None,
+        longitude=None,
+        distance_km=5.0,
+        dates=[date(2023, 8, 4)],
+        values_mm=[100.0],
+        source="csv",
+    )
+
+    assert longest_wet_streak(s1) == 3
+    assert longest_dry_streak(s1) == 2
+    assert event_day_share_pct(s1, date(2023, 8, 4)) == pytest.approx(47.0, abs=0.2)
+
+    bundle = RainfallBundle([s1, s2], "csv", True, "ok")
+    spread = station_spread_summary(bundle)
+    assert spread["min_mm"] == 100.0
+    assert spread["max_mm"] == pytest.approx(170.2)
+
+    daily_lines = daily_rainfall_to_csv(bundle, date(2023, 8, 4)).strip().splitlines()
+    assert daily_lines[0] == "station,date,days_from_event,rainfall_mm,intensity"
+    assert len(daily_lines) == 8
+
+    notes = check_rainfall_thresholds(s1, date(2023, 8, 4))
+    assert any("65 mm" in n for n in notes)
+
+    ctx = peak_day_context(s1, date(2023, 8, 5))
+    assert ctx is not None
+    assert ctx["date"] == "2023-08-04"
+    assert ctx["days_from_event"] == -1
+    assert ctx["three_day_total_mm"] == pytest.approx(100.2)
+
