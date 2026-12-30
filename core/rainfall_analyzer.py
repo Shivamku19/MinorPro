@@ -637,3 +637,18 @@ def event_day_share_pct(series: RainfallSeries, event_date: date) -> float:
     if total <= 0:
         return 0.0
     return round(100.0 * stats["event_day_mm"] / total, 1)
+
+
+def station_spread_summary(bundle: RainfallBundle) -> dict[str, float]:
+    """Compare total rainfall across all loaded stations or grid cells."""
+    if not bundle.series:
+        return {"min_mm": 0.0, "max_mm": 0.0, "mean_mm": 0.0, "spread_mm": 0.0}
+    totals = [s.total_mm for s in bundle.series]
+    low = min(totals)
+    high = max(totals)
+    return {
+        "min_mm": round(low, 1),
+        "max_mm": round(high, 1),
+        "mean_mm": round(sum(totals) / len(totals), 1),
+        "spread_mm": round(high - low, 1),
+    }
