@@ -296,8 +296,8 @@ Running the full pipeline on the bundled demonstration datasets in Local Mode pr
 
 ## 14. Additional exports & quick helpers
 
-* **Report exports:** download the final investigation as **PDF**, **JSON**, or **Markdown**, with a live section completeness bar.
-* **Geometry & uncertainty exports:** download computed geometry as **JSON** (including scar area, aspect ratio, size class, and estimated debris mass) and Monte Carlo summaries or raw samples as **CSV**.
-* **Rainfall summary:** inspect wet/dry day counts, daily averages, and peak intensity labels, and download the station summary as **CSV**.
-* **Witness review:** view statement word-count stats and top mentioned keywords directly inside the human-in-the-loop review panel.
-* **Health check:** run `python scripts/health_check.py --json` for machine-readable setup and speed diagnostics.
+* **Report exports:** download the final investigation as **PDF**, **JSON**, **Markdown**, **plain text**, or one **ZIP bundle** with all report exports and CSV tables, with a live section completeness bar and missing-step hints.
+* **Geometry & uncertainty exports:** download computed geometry as **JSON** or steps as **CSV** (including scar area, aspect ratio, debris-to-scar ratio, dump truck load estimate, overhead vs ground comparison, size class, and estimated debris mass), and Monte Carlo summaries or raw samples as **CSV** or **JSON**, plus a quick chance-over-threshold checker.
+* **Rainfall summary:** inspect wet/dry day counts, longest wet and dry streaks, daily averages, heavy-rain checks, and peak intensity labels, and download both station summaries and daily rainfall rows as **CSV**.
+* **Witness review:** view statement word-count stats, top mentioned keywords, and topic counts inside the human-in-the-loop review panel, and download all chunks, retrieved statements, and source checks as **CSV**.
+* **Home page & health check:** see a quick case overview strip on the home page once work starts, and run `python scripts/health_check.py --json` for machine-readable Python version, setup, and speed diagnostics.
