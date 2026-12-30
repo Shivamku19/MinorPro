@@ -786,6 +786,22 @@ def _monte_carlo_section() -> None:
             mime="text/csv",
             key="dl_mc_summary_csv",
         )
+        st.download_button(
+            "Download summary (JSON)",
+            data=mc.to_json().encode("utf-8"),
+            file_name="monte_carlo_summary.json",
+            mime="application/json",
+            key="dl_mc_summary_json",
+        )
+        limit = st.number_input(
+            "Check chance debris volume is above (m³)",
+            min_value=0.0,
+            value=round(float(mc.debris_volume.median), 0),
+            step=100.0,
+            key="mc_limit_check",
+        )
+        chance = mc.debris_volume.probability_above(float(limit)) * 100.0
+        st.caption(f"About **{chance:.1f}%** of samples are above {float(limit):,.0f} m³.")
         for note in mc.notes:
             st.caption(note)
 
