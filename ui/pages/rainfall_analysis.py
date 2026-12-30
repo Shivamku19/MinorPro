@@ -11,11 +11,15 @@ from core.llm_client import get_llm_client
 from core.rainfall_analyzer import (
     antecedent_totals,
     build_date_window,
+    check_rainfall_thresholds,
+    daily_rainfall_to_csv,
     extract_event_metadata,
     fetch_open_meteo,
     find_peaks,
     geocode,
     load_rainfall_csv,
+    longest_dry_streak,
+    longest_wet_streak,
     rainfall_intensity_label,
     rainfall_summary_to_csv,
     rolling_cumulative_max,
@@ -165,6 +169,19 @@ def render() -> None:
             file_name="rainfall_summary.csv",
             mime="text/csv",
         )
+        st.download_button(
+            "Download daily rainfall (CSV)",
+            data=daily_rainfall_to_csv(bundle, event_date).encode("utf-8"),
+            file_name="rainfall_daily.csv",
+            mime="text/csv",
+        )
+
+        st.caption(
+            f"Longest wet streak (1 mm+): **{longest_wet_streak(s)} day(s)** · "
+            f"Longest dry streak: **{longest_dry_streak(s)} day(s)**"
+        )
+        for note in check_rainfall_thresholds(s, event_date):
+            st.caption(note)
 
         peaks = find_peaks(bundle, event_date, top_n=3)
         if peaks:
