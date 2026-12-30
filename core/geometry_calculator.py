@@ -137,6 +137,12 @@ class GeometryResult:
         """Height-to-width ratio of the scar, or 0 if width is zero."""
         return self.scar_height_m / self.scar_width_m if self.scar_width_m > 0 else 0.0
 
+    @property
+    def debris_to_scar_ratio(self) -> float:
+        """Ratio of debris planar area to scar bounding-box area."""
+        area = self.scar_area_m2
+        return self.debris_area_m2 / area if area > 0 else 0.0
+
     def to_dict(self) -> dict:
         """Return a JSON-ready dictionary of all computed geometry fields."""
         return {
