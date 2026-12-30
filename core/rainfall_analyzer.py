@@ -607,3 +607,24 @@ def longest_wet_streak(series: RainfallSeries, threshold_mm: float = 1.0) -> int
             current = 0
             prev_date = None
     return best
+
+
+def longest_dry_streak(series: RainfallSeries, threshold_mm: float = 1.0) -> int:
+    """Return the longest run of back-to-back days below ``threshold_mm``."""
+    pairs = sorted(zip(series.dates, series.values_mm), key=lambda p: p[0])
+    best = 0
+    current = 0
+    prev_date: date | None = None
+    for d, v in pairs:
+        if v is not None and v < threshold_mm:
+            if prev_date is not None and (d - prev_date).days == 1:
+                current += 1
+            else:
+                current = 1
+            if current > best:
+                best = current
+            prev_date = d
+        else:
+            current = 0
+            prev_date = None
+    return best
