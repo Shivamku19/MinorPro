@@ -184,3 +184,23 @@ def lowest_support_claims(summary: GeneratedSummary, limit: int = 5) -> list[Sum
         return []
     checkable = [c for c in summary.claims if not is_absence_statement(c.text)]
     return sorted(checkable, key=lambda c: (c.support_score, c.supported))[:limit]
+
+
+def verification_to_csv(summary: GeneratedSummary) -> str:
+    """Export per-claim citation checks as a CSV string."""
+    import csv
+    import io
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["section", "supported", "support_score", "citations", "note", "claim"])
+    for c in summary.claims:
+        writer.writerow([
+            c.section,
+            "yes" if c.supported else "no",
+            f"{c.support_score:.3f}",
+            "; ".join(c.citations),
+            c.note,
+            c.text,
+        ])
+    return buf.getvalue()
