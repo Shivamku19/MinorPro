@@ -326,3 +326,20 @@ def compare_perspectives(geom: GeometryResult) -> dict[str, float]:
         "ground_m3": round(ground_vol, 2),
         "multiplier": round(ground_alpha, 4),
     }
+
+
+def angle_sensitivity_table(
+    geom: GeometryResult,
+    angles: tuple[float, ...] = (15.0, 20.0, 25.0, 30.0, 35.0, 45.0),
+) -> list[dict[str, float]]:
+    """Show how the ground-level debris volume changes across different slope angles."""
+    base_volume = geom.debris_area_m2 * geom.debris_height_avg_m
+    rows: list[dict[str, float]] = []
+    for angle in angles:
+        alpha = correction_factor("ground", angle)
+        rows.append({
+            "angle_deg": float(angle),
+            "alpha": round(alpha, 4),
+            "volume_m3": round(base_volume * alpha, 1),
+        })
+    return rows
