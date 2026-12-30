@@ -442,3 +442,29 @@ def category_counts(chunks: list[WitnessChunk]) -> dict[str, int]:
         for cat in chunk.categories:
             counts[cat] = counts.get(cat, 0) + 1
     return dict(sorted(counts.items(), key=lambda item: (-item[1], item[0])))
+
+
+def chunks_to_csv(chunks: list[WitnessChunk]) -> str:
+    """Export witness chunks as a CSV string for spreadsheet review."""
+    import csv
+    import io
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow([
+        "chunk_id", "witness_number", "witness_name", "witness_identity",
+        "page_number", "time_reference", "categories", "source_document", "statement",
+    ])
+    for c in chunks:
+        writer.writerow([
+            c.chunk_id,
+            c.witness_number,
+            c.witness_name,
+            c.witness_identity,
+            c.page_number,
+            c.time_reference or "",
+            "; ".join(c.categories),
+            c.source_document,
+            c.statement,
+        ])
+    return buf.getvalue()
