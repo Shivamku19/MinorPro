@@ -93,6 +93,13 @@ class ParsedDocument:
             for p in self.pages
         ]
 
+    def source_counts(self) -> dict[str, int]:
+        """Count how many pages came from text, OCR, or missing text."""
+        counts: dict[str, int] = {}
+        for p in self.pages:
+            counts[p.source] = counts.get(p.source, 0) + 1
+        return counts
+
 
 def _extract_tables(pdf_path: str) -> dict[int, list[list[list[str]]]]:
     """Extract tables per page with pdfplumber (best-effort)."""
