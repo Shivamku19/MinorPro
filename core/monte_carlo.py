@@ -101,6 +101,12 @@ class Distribution:
             raise ValueError("Percentile must be between 0 and 100.")
         return float(np.percentile(self.samples, q))
 
+    def probability_above(self, threshold: float) -> float:
+        """Return the share of samples (0 to 1) strictly above ``threshold``."""
+        if not self.samples.size:
+            return float("nan")
+        return float(np.mean(self.samples > threshold))
+
     def ci(self, level: float = 0.90) -> tuple[float, float]:
         if not self.samples.size:
             return (float("nan"), float("nan"))
