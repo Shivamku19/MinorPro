@@ -3,9 +3,9 @@ from __future__ import annotations
 
 import streamlit as st
 
-from core.state import clear_activity, reset_all
+from core.state import clear_activity, has_any_data, reset_all
 from ui import nav
-from ui.components import _html, esc, page_header
+from ui.components import _html, esc, page_header, stats
 
 STEPS = [
     ("witness", "Witness reports", "Turn what witnesses said into a timeline with sources.",
@@ -27,6 +27,18 @@ def render() -> None:
     if completed:
         st.progress(completed / len(STEPS))
         st.caption(f"Progress: {completed} of {len(STEPS)} steps completed.")
+    if has_any_data():
+        chunks = st.session_state.get("chunks") or []
+        geom = st.session_state.get("geometry")
+        summary_items = []
+        if chunks:
+            summary_items.append((len(chunks), "witness statements"))
+        if geom is not None:
+            summary_items.append((f"{geom.debris_volume_m3:,.0f} m³", "debris volume"))
+        if st.session_state.get("rainfall_bundle") is not None:
+            summary_items.append(("Loaded", "rainfall data"))
+        if summary_items:
+            stats(summary_items)
     for i, (key, title, text, flag) in enumerate(STEPS, start=1):
         row = st.container(key=f"step_{key}")
         left, right = row.columns([5, 1], vertical_alignment="center")
