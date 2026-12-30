@@ -652,3 +652,25 @@ def station_spread_summary(bundle: RainfallBundle) -> dict[str, float]:
         "mean_mm": round(sum(totals) / len(totals), 1),
         "spread_mm": round(high - low, 1),
     }
+
+
+def daily_rainfall_to_csv(bundle: RainfallBundle, event_date: date | None = None) -> str:
+    """Export every daily rainfall row across all stations as a CSV string."""
+    import csv
+    import io
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["station", "date", "days_from_event", "rainfall_mm", "intensity"])
+    for s in bundle.series:
+        for d, v in sorted(zip(s.dates, s.values_mm), key=lambda p: p[0]):
+            amount = float(v or 0.0)
+            offset = (d - event_date).days if event_date else ""
+            writer.writerow([
+                s.station,
+                d.isoformat(),
+                offset,
+                f"{amount:.1f}",
+                rainfall_intensity_label(amount),
+            ])
+    return buf.getvalue()
