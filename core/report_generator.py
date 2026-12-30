@@ -771,3 +771,23 @@ def build_investigation_text(bundle: ReportBundle) -> str:
         lines.extend(["", "THINGS TO DOUBLE-CHECK", "----------------------"])
         lines.extend(f"* {flag}" for flag in bundle.oversight_flags)
     return "\n".join(lines).rstrip() + "\n"
+
+
+def build_export_zip(bundle: ReportBundle) -> bytes:
+    """Bundle JSON, Markdown, plain text, and optional CSV exports into one ZIP file."""
+    import zipfile
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("investigation.json", build_investigation_json(bundle))
+        zf.writestr("investigation.md", build_investigation_markdown(bundle))
+        zf.writestr("investigation.txt", build_investigation_text(bundle))
+        if bundle.geometry is not None and hasattr(bundle.geometry, "steps_to_csv"):
+            zf.writestr("geometry_steps.csv", bundle.geometry.steps_to_csv())
+        if bundle.monte_carlo is not None and hasattr(bundle.monte_carlo, "to_summary_csv"):
+            zf.writestr("monte_carlo_summary.csv", bundle.monte_carlo.to_summary_csv())
+        if bundle.rainfall_bundle is not None and getattr(bundle.rainfall_bundle, "series", None):
+            from core.rainfall_analyzer import rainfall_summary_to_csv
+
+            zf.writestr("rainfall_summary.csv", rainfall_summary_to_csv(bundle.rainfall_bundle))
+    return buf.getvalue()
