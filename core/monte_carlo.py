@@ -107,6 +107,20 @@ class Distribution:
             return float("nan")
         return float(np.mean(self.samples > threshold))
 
+    def percentile_table(
+        self, points: tuple[float, ...] = (5.0, 25.0, 50.0, 75.0, 95.0)
+    ) -> list[dict[str, float | str]]:
+        """Build a short table of common percentile values."""
+        rows: list[dict[str, float | str]] = []
+        for q in points:
+            val = self.percentile(q)
+            rows.append({
+                "Percentile": f"P{q:g}",
+                "Value": round(val, 3) if np.isfinite(val) else float("nan"),
+                "Unit": self.unit,
+            })
+        return rows
+
     def ci(self, level: float = 0.90) -> tuple[float, float]:
         if not self.samples.size:
             return (float("nan"), float("nan"))
