@@ -424,3 +424,12 @@ def build_chunks(
 
 def chunks_to_json(chunks: list[WitnessChunk]) -> str:
     return json.dumps([c.to_dict() for c in chunks], indent=2, ensure_ascii=False)
+
+
+def group_chunks_by_witness(chunks: list[WitnessChunk]) -> dict[str, list[WitnessChunk]]:
+    """Group statements by witness number while keeping each witness in order."""
+    grouped: dict[str, list[WitnessChunk]] = {}
+    for chunk in chunks:
+        key = str(chunk.witness_number)
+        grouped.setdefault(key, []).append(chunk)
+    return grouped
