@@ -483,3 +483,21 @@ def simulate_parametric(
         debris_area_px=debris_area_px, alpha=alpha, mode="parametric",
         n_requested=n_samples, notes=notes, ci_level=ci_level, reject_sigma=reject_sigma,
     )
+
+
+def compare_runs(run_a: MonteCarloResult, run_b: MonteCarloResult) -> dict[str, float]:
+    """Compare median debris volume and interval width between two Monte Carlo runs."""
+    med_a = run_a.debris_volume.median
+    med_b = run_b.debris_volume.median
+    lo_a, hi_a = run_a.debris_volume.ci(run_a.ci_level)
+    lo_b, hi_b = run_b.debris_volume.ci(run_b.ci_level)
+    diff = med_b - med_a
+    pct = (diff / med_a * 100.0) if np.isfinite(med_a) and med_a != 0 else float("nan")
+    return {
+        "median_a_m3": round(med_a, 1),
+        "median_b_m3": round(med_b, 1),
+        "median_diff_m3": round(diff, 1),
+        "median_diff_pct": round(pct, 1) if np.isfinite(pct) else float("nan"),
+        "ci_width_a_m3": round(hi_a - lo_a, 1),
+        "ci_width_b_m3": round(hi_b - lo_b, 1),
+    }
