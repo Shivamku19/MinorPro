@@ -22,6 +22,7 @@ from core.retriever import (
     chunk_word_counts,
     filter_chunks_by_keyword,
     project_embeddings_2d,
+    retrieval_results_to_csv,
     top_keywords,
 )
 from core.semantic_chunker import (
@@ -30,7 +31,12 @@ from core.semantic_chunker import (
     chunks_to_csv,
     classify_categories,
 )
-from core.source_attribution import strip_unsupported, verify_summary
+from core.source_attribution import (
+    lowest_support_claims,
+    strip_unsupported,
+    verification_to_csv,
+    verify_summary,
+)
 from core.state import log_activity, reset_module_a
 from core.summarizer import (
     DEFAULT_QUERY,
@@ -551,6 +557,13 @@ def render() -> None:
     with st.expander(f"{len(results)} closest statements"):
         st.dataframe(pd.DataFrame([r.to_row() for r in results]),
                      use_container_width=True, hide_index=True)
+        st.download_button(
+            "Download retrieved statements (CSV)",
+            data=retrieval_results_to_csv(results).encode("utf-8"),
+            file_name="retrieved_statements.csv",
+            mime="text/csv",
+            key="dl_retrieved_csv",
+        )
 
     section(3, "Timeline")
     client = get_llm_client()
@@ -582,6 +595,20 @@ def render() -> None:
            (f"{v.support_rate:.0%}", "support rate")] if v else [])
     text = strip_unsupported(summary, v) if v and v.flagged else summary.markdown
     st.container(key="summary_doc").markdown(text)
+    if v is not None:
+        with st.expander("Source check details & CSV"):
+            st.download_button(
+                "Download source checks (CSV)",
+                data=verification_to_csv(summary).encode("utf-8"),
+                file_name="verification_checks.csv",
+                mime="text/csv",
+                key="dl_verification_csv",
+            )
+            weak = lowest_support_claims(summary, limit=3)
+            if weak:
+                label("Lowest-scoring lines to check first")
+                for c in weak:
+                    st.caption(f"Score {c.support_score:.2f} · {c.text}")
 
     base = st.session_state.get("baseline_summary")
     if base is not None:
