@@ -628,3 +628,12 @@ def longest_dry_streak(series: RainfallSeries, threshold_mm: float = 1.0) -> int
             current = 0
             prev_date = None
     return best
+
+
+def event_day_share_pct(series: RainfallSeries, event_date: date) -> float:
+    """Percentage of the window's total rainfall that fell on the event day."""
+    stats = compute_event_window_stats(series, event_date)
+    total = stats["total_mm"]
+    if total <= 0:
+        return 0.0
+    return round(100.0 * stats["event_day_mm"] / total, 1)
