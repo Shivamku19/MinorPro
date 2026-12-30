@@ -297,3 +297,14 @@ def correction_sensitivity_note(deposition_angle_deg: float = 25.0) -> str:
         f"Ground-level photos multiply planar volume by {alpha:.2f}x "
         f"(at {deposition_angle_deg:g} deg slope angle) compared with overhead photos."
     )
+
+
+def volume_conversions(volume_m3: float, truck_m3: float = 10.0) -> dict[str, float]:
+    """Convert debris volume into cubic yards and rough dump truck loads."""
+    if volume_m3 < 0 or truck_m3 <= 0:
+        raise GeometryError("Volume cannot be negative and truck size must be positive.")
+    return {
+        "cubic_metres": round(volume_m3, 2),
+        "cubic_yards": round(volume_m3 * 1.30795, 2),
+        "truck_loads": round(volume_m3 / truck_m3, 1),
+    }
