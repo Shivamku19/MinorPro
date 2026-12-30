@@ -45,3 +45,11 @@ def test_person_fraction_handles_invalid_dimensions_and_clips_boxes():
 
 def test_scar_check_is_case_insensitive():
     assert check_photo(_seg(("Landslide Scar", 0.7)), [_person(0, 0, 500, 500)]).ok
+
+
+def test_image_resolution_warning():
+    from core.photo_check import image_resolution_warning
+
+    assert image_resolution_warning(1200, 800) is None
+    assert "small" in (image_resolution_warning(320, 240) or "").lower()
+    assert image_resolution_warning(0, 100) is not None
