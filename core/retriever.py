@@ -471,3 +471,24 @@ def filter_chunks_by_category(chunks: list[WitnessChunk], category: str) -> list
     if not target or target == "all":
         return list(chunks)
     return [c for c in chunks if any(cat.lower() == target for cat in c.categories)]
+
+
+def retrieval_results_to_csv(results: list[RetrievalResult]) -> str:
+    """Export retrieved witness statements as a CSV string."""
+    import csv
+    import io
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["rank", "score", "witness", "identity", "page", "source", "statement"])
+    for r in results:
+        writer.writerow([
+            r.rank,
+            f"{r.score:.4f}",
+            r.chunk.witness_number,
+            r.chunk.witness_identity,
+            r.chunk.page_number,
+            r.chunk.source_document,
+            r.chunk.statement,
+        ])
+    return buf.getvalue()
