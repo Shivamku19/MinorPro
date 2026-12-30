@@ -82,6 +82,17 @@ class Distribution:
         q25, q75 = np.percentile(self.samples, [25.0, 75.0])
         return float(q75 - q25)
 
+    @property
+    def skewness(self) -> float:
+        """Sample skewness showing if the values lean left or right."""
+        if self.samples.size < 3:
+            return float("nan")
+        sd = self.std
+        if not np.isfinite(sd) or sd == 0:
+            return 0.0
+        centred = (self.samples - self.mean) / sd
+        return float(np.mean(centred ** 3))
+
     def percentile(self, q: float) -> float:
         """Return the q-th percentile (0..100) of the samples."""
         if not self.samples.size:
