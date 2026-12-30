@@ -217,6 +217,22 @@ class MonteCarloResult:
         writer.writerows(rows)
         return buf.getvalue()
 
+    def to_json(self) -> str:
+        """Export simulation settings and summary stats as JSON."""
+        import json
+
+        payload = {
+            "mode": self.mode,
+            "n_requested": self.n_requested,
+            "n_valid": self.n_valid,
+            "n_rejected_invalid": self.n_rejected_invalid,
+            "n_rejected_outlier": self.n_rejected_outlier,
+            "ci_level": self.ci_level,
+            "summary": self.summary_table(),
+            "notes": list(self.notes),
+        }
+        return json.dumps(payload, indent=2)
+
 
 # --------------------------------------------------------------------------- #
 # Core simulation
