@@ -68,6 +68,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if as_json:
         print(json.dumps({
+            "python": sys.version.split()[0],
             "mode": "api" if settings.llm_available else "local",
             "models": model_status,
             "samples": samples,
@@ -79,6 +80,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     print("=== Landslide Investigation AI: Health Check ===")
+    print(f"Python: {sys.version.split()[0]}")
     print(f"Mode: {'API Mode' if settings.llm_available else 'Local Mode (no API key)'}")
     for name, status in model_status.items():
         print(f"Model {name}: {status}")
