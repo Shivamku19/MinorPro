@@ -586,3 +586,24 @@ def rainfall_summary_to_csv(bundle: RainfallBundle) -> str:
             rainfall_intensity_label(pk[1]) if pk else "",
         ])
     return buf.getvalue()
+
+
+def longest_wet_streak(series: RainfallSeries, threshold_mm: float = 1.0) -> int:
+    """Return the longest run of back-to-back days at or above ``threshold_mm``."""
+    pairs = sorted(zip(series.dates, series.values_mm), key=lambda p: p[0])
+    best = 0
+    current = 0
+    prev_date: date | None = None
+    for d, v in pairs:
+        if v is not None and v >= threshold_mm:
+            if prev_date is not None and (d - prev_date).days == 1:
+                current += 1
+            else:
+                current = 1
+            if current > best:
+                best = current
+            prev_date = d
+        else:
+            current = 0
+            prev_date = None
+    return best
