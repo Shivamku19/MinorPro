@@ -15,11 +15,13 @@ from config.settings import SAMPLE_IMAGES_DIR, get_settings
 from core.geometry_calculator import (
     GeometryError,
     classify_landslide_size,
+    compare_perspectives,
     compute_geometry,
     correction_factor,
     estimated_mass_tonnes,
     horizontal_pixel_scale,
     vertical_pixel_scale,
+    volume_conversions,
 )
 from core.llm_client import get_llm_client
 from core.photo_check import check_photo
@@ -658,10 +660,17 @@ def _geometry_section() -> None:
     ])
     size_label = classify_landslide_size(geom.debris_volume_m3)
     mass_t = estimated_mass_tonnes(geom.debris_volume_m3)
+    conv = volume_conversions(geom.debris_volume_m3)
+    comp = compare_perspectives(geom)
     st.caption(
         f"Estimated size class: **{size_label}** · "
         f"Approx. debris mass (at 1.8 t/m³): **{mass_t:,.0f} tonnes** · "
-        f"Scar area: **{geom.scar_area_m2:,.1f} m²**"
+        f"Scar area: **{geom.scar_area_m2:,.1f} m²** · "
+        f"About **{conv['truck_loads']:,.0f} dump truck loads** (10 m³ each)"
+    )
+    st.caption(
+        f"If taken from overhead: **{comp['overhead_m3']:,.0f} m³** · "
+        f"If taken from ground level ({geom.deposition_angle_deg:g}°): **{comp['ground_m3']:,.0f} m³**"
     )
     with st.expander("Calculation steps"):
         st.dataframe(pd.DataFrame(geom.steps()), use_container_width=True, hide_index=True)
