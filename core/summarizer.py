@@ -485,3 +485,15 @@ def section_claim_counts(summary: GeneratedSummary) -> dict[str, int]:
     for claim in summary.claims:
         counts[claim.section] = counts.get(claim.section, 0) + 1
     return counts
+
+
+def unique_citations(summary: GeneratedSummary) -> list[str]:
+    """Return unique citations used in the summary, keeping their first-seen order."""
+    seen: set[str] = set()
+    ordered: list[str] = []
+    for claim in summary.claims:
+        for cite in claim.citations:
+            if cite not in seen:
+                seen.add(cite)
+                ordered.append(cite)
+    return ordered
