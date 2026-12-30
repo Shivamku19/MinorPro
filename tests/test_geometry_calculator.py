@@ -258,3 +258,69 @@ def test_geometry_to_dict_contains_expected_keys():
     assert payload["scar_area_m2"] == pytest.approx(400.0)
     assert payload["estimated_mass_tonnes"] > 0
     assert payload["perspective"] == "above"
+
+
+def test_volume_conversions_perspectives_ratio_angles_and_steps_csv():
+    from core.geometry_calculator import (
+        angle_sensitivity_table,
+        compare_perspectives,
+        volume_conversions,
+    )
+
+    g = compute_geometry(
+        scar_bbox=(0, 0, 200, 100), debris_bbox=(0, 50, 200, 150),
+        debris_area_px=10_000, s_v=0.2, s_h=0.1, perspective="ground",
+        deposition_angle_deg=25.0,
+    )
+    assert g.debris_to_scar_ratio == pytest.approx(0.5)
+
+    conv = volume_conversions(100.0, truck_m3=10.0)
+    assert conv["cubic_yards"] == pytest.approx(130.8, abs=0.05)
+    assert conv["truck_loads"] == 10.0
+    with pytest.raises(GeometryError):
+        volume_conversions(-5.0)
+
+    comp = compare_perspectives(g)
+    assert comp["ground_m3"] > comp["overhead_m3"]
+    assert comp["multiplier"] == pytest.approx(g.alpha, abs=1e-4)
+
+    table = angle_sensitivity_table(g, angles=(20.0, 30.0, 45.0))
+    assert len(table) == 3
+    assert table[0]["volume_m3"] > table[1]["volume_m3"] > table[2]["volume_m3"]
+
+    csv_lines = g.steps_to_csv().strip().splitlines()
+    assert csv_lines[0] == "Step,Symbol,Formula,Value"
+    assert len(csv_lines) == 11
+
+
+def test_reference_quality_border_touch_and_mask_coverage():
+    import numpy as np
+    from core.reference_detection import ReferenceObject, check_reference_quality
+    from core.yolo_segmentation import (
+        DEBRIS_CLASS,
+        Detection,
+        SegmentationResult,
+        touches_image_border,
+    )
+
+    tiny = ReferenceObject(
+        role="vertical", name="stick", bbox=(-5, 0, 10, 10),
+        dimension_m=1.0, dimension_low=0.9, dimension_high=1.1,
+        confidence=4.0, occluded=True,
+    )
+    issues = check_reference_quality(tiny, image_width=100, image_height=100)
+    assert len(issues) == 4
+
+    mask = np.zeros((20, 20), dtype=bool)
+    mask[5:10, 5:10] = True
+    assert touches_image_border(mask) is False
+    mask[0, 5] = True
+    assert touches_image_border(mask) is True
+
+    det = Detection(index=1, class_name=DEBRIS_CLASS, confidence=0.8, bbox=(0, 0, 10, 10), mask=mask)
+    seg = SegmentationResult(
+        image_path="x.jpg", image_width=20, image_height=20, detections=[det],
+        weights="w", weights_kind="fine-tuned-landslide", conf_threshold=0.25,
+        class_names={0: DEBRIS_CLASS},
+    )
+    assert seg.coverage_percent(DEBRIS_CLASS) == pytest.approx(26 / 400 * 100, abs=0.01)
