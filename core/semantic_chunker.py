@@ -433,3 +433,12 @@ def group_chunks_by_witness(chunks: list[WitnessChunk]) -> dict[str, list[Witnes
         key = str(chunk.witness_number)
         grouped.setdefault(key, []).append(chunk)
     return grouped
+
+
+def category_counts(chunks: list[WitnessChunk]) -> dict[str, int]:
+    """Count how many statements mention each category, highest first."""
+    counts: dict[str, int] = {}
+    for chunk in chunks:
+        for cat in chunk.categories:
+            counts[cat] = counts.get(cat, 0) + 1
+    return dict(sorted(counts.items(), key=lambda item: (-item[1], item[0])))
