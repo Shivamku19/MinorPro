@@ -308,3 +308,15 @@ def volume_conversions(volume_m3: float, truck_m3: float = 10.0) -> dict[str, fl
         "cubic_yards": round(volume_m3 * 1.30795, 2),
         "truck_loads": round(volume_m3 / truck_m3, 1),
     }
+
+
+def compare_perspectives(geom: GeometryResult) -> dict[str, float]:
+    """Show the debris volume estimate for both overhead and ground-level photos."""
+    overhead_vol = geom.debris_area_m2 * geom.debris_height_avg_m
+    ground_alpha = correction_factor("ground", geom.deposition_angle_deg)
+    ground_vol = overhead_vol * ground_alpha
+    return {
+        "overhead_m3": round(overhead_vol, 2),
+        "ground_m3": round(ground_vol, 2),
+        "multiplier": round(ground_alpha, 4),
+    }
