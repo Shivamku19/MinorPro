@@ -714,3 +714,46 @@ def build_investigation_markdown(bundle: ReportBundle) -> str:
         lines.extend(f"- {flag}" for flag in bundle.oversight_flags)
         lines.append("")
     return "\n".join(lines).rstrip() + "\n"
+
+
+def build_investigation_text(bundle: ReportBundle) -> str:
+    """Export a clean plain-text summary suitable for emails or quick notes."""
+    lines = [
+        bundle.title.upper(),
+        "=" * len(bundle.title),
+        f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
+    ]
+    if bundle.event_location:
+        lines.append(f"Location: {bundle.event_location}")
+    if bundle.event_date:
+        lines.append(f"Event date: {bundle.event_date}")
+    if bundle.summary_markdown:
+        lines.extend(["", "WITNESS TIMELINE", "----------------", bundle.summary_markdown.strip()])
+    if bundle.geometry is not None:
+        g = bundle.geometry
+        lines.extend([
+            "",
+            "LANDSLIDE SIZE",
+            "--------------",
+            f"Scar height: {g.scar_height_m:.2f} m",
+            f"Scar width: {g.scar_width_m:.2f} m",
+            f"Average debris depth: {g.debris_height_avg_m:.2f} m",
+            f"Debris volume: {g.debris_volume_m3:,.1f} m3",
+        ])
+    if bundle.monte_carlo is not None:
+        mc = bundle.monte_carlo
+        lo, hi = mc.debris_volume.ci(mc.ci_level)
+        lines.extend([
+            "",
+            "UNCERTAINTY RANGE",
+            "-----------------",
+            f"Median volume: {mc.debris_volume.median:,.1f} m3",
+            f"{int(mc.ci_level * 100)}% range: {lo:,.1f} to {hi:,.1f} m3",
+        ])
+    if bundle.rainfall_findings:
+        lines.extend(["", "RAINFALL NOTES", "--------------"])
+        lines.extend(f"* {line}" for line in bundle.rainfall_findings)
+    if bundle.oversight_flags:
+        lines.extend(["", "THINGS TO DOUBLE-CHECK", "----------------------"])
+        lines.extend(f"* {flag}" for flag in bundle.oversight_flags)
+    return "\n".join(lines).rstrip() + "\n"
