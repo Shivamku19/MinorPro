@@ -366,3 +366,30 @@ def evaluate_multi_run(
         if progress is not None:
             progress((i + 1) / effective_runs)
     return aggregate_evaluations(runs, method_label)
+
+
+def evaluation_to_csv(report: EvaluationReport) -> str:
+    """Export evaluation metric scores and judge feedback as a CSV string."""
+    import csv
+    import io
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["kind", "metric", "score", "available", "detail"])
+    for m in list(report.rouge) + ([report.bertscore] if report.bertscore else []):
+        writer.writerow([
+            "metric",
+            m.name,
+            f"{m.value:.4f}" if m.available and m.value is not None else "",
+            "yes" if m.available else "no",
+            m.detail,
+        ])
+    for dim, score in report.judge_scores.items():
+        writer.writerow([
+            "judge",
+            dim,
+            score,
+            "yes",
+            report.judge_rationales.get(dim, ""),
+        ])
+    return buf.getvalue()
