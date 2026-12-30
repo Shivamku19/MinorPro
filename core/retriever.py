@@ -463,3 +463,11 @@ def top_keywords(chunks: list[WitnessChunk], top_n: int = 8) -> list[tuple[str, 
             if word not in _STOPWORDS:
                 counts[word] += 1
     return counts.most_common(top_n)
+
+
+def filter_chunks_by_category(chunks: list[WitnessChunk], category: str) -> list[WitnessChunk]:
+    """Keep only witness chunks that carry the given category tag."""
+    target = (category or "").strip().lower()
+    if not target or target == "all":
+        return list(chunks)
+    return [c for c in chunks if any(cat.lower() == target for cat in c.categories)]
