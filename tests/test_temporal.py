@@ -70,3 +70,27 @@ def test_extra_dayparts_and_formatting_helpers():
     assert relative_day_label(-3) == "3 days before"
     assert relative_day_label(1) == "1 day after"
     assert relative_day_label(4) == "4 days after"
+
+
+def test_more_relative_dates_dayparts_and_chunk_sorting():
+    from types import SimpleNamespace
+    from core.temporal import daypart_label, sort_chunks_by_time
+
+    assert parse_relative_days("heard noises last night") == -1
+    assert parse_relative_days("small slips a week earlier") == -7
+    assert parse_relative_days("cracks opened two weeks before") == -14
+    assert parse_relative_days("seepage a month before") == -30
+
+    assert daypart_label(3 * 60) == "Late night"
+    assert daypart_label(6 * 60) == "Early morning"
+    assert daypart_label(9 * 60) == "Morning"
+    assert daypart_label(14 * 60) == "Afternoon"
+    assert daypart_label(18 * 60) == "Evening"
+    assert daypart_label(22 * 60) == "Night"
+    assert daypart_label(None) == "Unknown"
+
+    c_late = SimpleNamespace(time_reference="9:30 p.m.", statement="Wall collapsed.")
+    c_early = SimpleNamespace(time_reference="the day before", statement="Water leaked.")
+    c_none = SimpleNamespace(time_reference=None, statement="People lived nearby.")
+    ordered = sort_chunks_by_time([c_none, c_late, c_early], date(2014, 7, 30))
+    assert ordered == [c_early, c_late, c_none]
