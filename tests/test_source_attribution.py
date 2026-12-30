@@ -78,3 +78,59 @@ def test_verify_summary_classifies_supported_unsupported_and_absence():
 
     annotated = strip_unsupported(summary, report)
     assert annotated.count("Unverified against retrieved evidence") == 2
+
+
+def test_section_counts_unique_citations_weakest_claims_and_csv():
+    from core.source_attribution import lowest_support_claims, verification_to_csv
+    from core.summarizer import section_claim_counts, unique_citations
+
+    ev = [_chunk(1, "Heavy rain and muddy seepage were seen on the slope.")]
+    claims = [
+        SummaryClaim(
+            text="Heavy rain hit the slope.",
+            section="rainfall",
+            citations=["[Witness 1, Page 1]", "[Witness 2, Page 2]"],
+            chunk_ids=[1],
+        ),
+        SummaryClaim(
+            text="Muddy seepage appeared near the drain.",
+            section="seepage",
+            citations=["[Witness 1, Page 1]"],
+            chunk_ids=[1],
+        ),
+        SummaryClaim(
+            text="A distant train passed quietly.",
+            section="impact_and_damage",
+            citations=["[Witness 1, Page 1]"],
+            chunk_ids=[1],
+        ),
+        SummaryClaim(
+            text="Not found in the uploaded documents.",
+            section="mechanism",
+        ),
+    ]
+    summary = GeneratedSummary(
+        markdown="\n".join(f"- {c.text}" for c in claims),
+        claims=claims,
+        engine="deterministic",
+        model="test",
+        query="q",
+        evidence=ev,
+    )
+    verify_summary(summary, threshold=0.45)
+
+    assert section_claim_counts(summary) == {
+        "rainfall": 1,
+        "seepage": 1,
+        "impact_and_damage": 1,
+        "mechanism": 1,
+    }
+    assert unique_citations(summary) == ["[Witness 1, Page 1]", "[Witness 2, Page 2]"]
+
+    weakest = lowest_support_claims(summary, limit=2)
+    assert len(weakest) == 2
+    assert weakest[0].text == "A distant train passed quietly."
+
+    csv_lines = verification_to_csv(summary).strip().splitlines()
+    assert csv_lines[0] == "section,supported,support_score,citations,note,claim"
+    assert len(csv_lines) == 5
