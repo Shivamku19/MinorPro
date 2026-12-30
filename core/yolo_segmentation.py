@@ -112,6 +112,13 @@ class SegmentationResult:
     def mask_area(self, class_name: str) -> int:
         return int(self.union_mask(class_name).sum())
 
+    def coverage_percent(self, class_name: str) -> float:
+        """Share of the whole photo covered by enabled masks of ``class_name``."""
+        total_px = self.image_width * self.image_height
+        if total_px <= 0:
+            return 0.0
+        return round(100.0 * self.mask_area(class_name) / total_px, 2)
+
     def best_confidence(self, class_name: str) -> float | None:
         dets = self.active(class_name)
         return max((d.confidence for d in dets), default=None)
