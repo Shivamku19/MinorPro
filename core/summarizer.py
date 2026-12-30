@@ -477,3 +477,11 @@ def generate_no_retrieval_baseline(
     summary.engine = "deterministic-no-retrieval"
     summary.model = "extractive baseline (all chunks, no retrieval)"
     return summary
+
+
+def section_claim_counts(summary: GeneratedSummary) -> dict[str, int]:
+    """Count how many claims fall into each summary section."""
+    counts: dict[str, int] = {}
+    for claim in summary.claims:
+        counts[claim.section] = counts.get(claim.section, 0) + 1
+    return counts
