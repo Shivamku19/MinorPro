@@ -161,3 +161,25 @@ def test_scanned_pdf_has_no_text_layer_and_is_handled():
     doc = parse_pdf(SCANNED, enable_ocr=False)
     assert all(p.source == "ocr-unavailable" for p in doc.pages)
     assert doc.warnings
+
+
+def test_document_plain_text_page_summary_and_source_counts():
+    from core.document_processor import ParsedDocument
+
+    pages = [
+        PageText(1, "First page text.", "text-layer", tables=[[["A", "B"]]]),
+        PageText(2, "Second page from scan.", "ocr"),
+        PageText(3, "Third page text.", "text-layer"),
+    ]
+    doc = ParsedDocument("demo.pdf", "demo.pdf", pages, 3, True, "test")
+
+    plain = doc.to_plain_text()
+    assert "--- Page 1 (text-layer," in plain
+    assert "Second page from scan." in plain
+
+    summary = doc.page_summary()
+    assert len(summary) == 3
+    assert summary[0]["tables"] == 1
+    assert summary[1]["source"] == "ocr"
+
+    assert doc.source_counts() == {"text-layer": 2, "ocr": 1}
