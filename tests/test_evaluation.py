@@ -92,3 +92,19 @@ def test_aggregate_evaluations_and_formatting():
     assert agg.judge_available
     clarity = next(m for m in agg.judge_metrics if m.name == "Clarity and readability")
     assert clarity.mean == 4.5
+
+
+def test_evaluation_to_csv_exports_metrics_and_judge():
+    from core.evaluation import evaluation_to_csv
+
+    rep = EvaluationReport(
+        rouge=[MetricResult("ROUGE-1 F1", 0.42, True, "ok")],
+        bertscore=MetricResult("BERTScore F1", None, False, "disabled"),
+        judge_scores={"Clarity and readability": 4},
+        judge_rationales={"Clarity and readability": "Clear notes."},
+        judge_available=True,
+    )
+    lines = evaluation_to_csv(rep).strip().splitlines()
+    assert lines[0] == "kind,metric,score,available,detail"
+    assert any("ROUGE-1 F1,0.4200,yes" in line for line in lines)
+    assert any("judge,Clarity and readability,4,yes,Clear notes." in line for line in lines)
