@@ -264,3 +264,20 @@ def relative_day_label(days: int) -> str:
     if days < 0:
         return f"{abs(days)} days before"
     return f"{days} days after"
+
+
+def daypart_label(minute: int | None) -> str:
+    """Turn minutes since midnight into a plain time-of-day label."""
+    if minute is None or not 0 <= minute < 24 * 60:
+        return "Unknown"
+    if minute < 5 * 60:
+        return "Late night"
+    if minute < 7 * 60:
+        return "Early morning"
+    if minute < 12 * 60:
+        return "Morning"
+    if minute < 17 * 60:
+        return "Afternoon"
+    if minute < 20 * 60:
+        return "Evening"
+    return "Night"
