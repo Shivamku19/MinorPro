@@ -510,3 +510,23 @@ def reference_oversight_warnings(ref: ReferenceObject) -> list[str]:
             "text reading, which carries higher risk of misinterpretation."
         ]
     return []
+
+
+def check_reference_quality(
+    ref: ReferenceObject, image_width: int, image_height: int, min_px: float = 20.0
+) -> list[str]:
+    """Return simple warnings if a reference box looks too small, out of bounds, or shaky."""
+    issues: list[str] = []
+    x1, y1, x2, y2 = ref.bbox
+    if ref.pixel_extent < min_px:
+        issues.append(
+            f"Reference '{ref.name}' is only {ref.pixel_extent:.1f} px on its measured side "
+            f"(below {min_px:g} px), so small clicks can swing the scale a lot."
+        )
+    if x1 < 0 or y1 < 0 or x2 > image_width or y2 > image_height:
+        issues.append(f"Reference '{ref.name}' box extends outside the photo edges.")
+    if ref.occluded:
+        issues.append(f"Reference '{ref.name}' is marked as partially blocked.")
+    if ref.confidence < 6.0:
+        issues.append(f"Reference '{ref.name}' has a low confidence score ({ref.confidence:.1f}/10).")
+    return issues
