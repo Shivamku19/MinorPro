@@ -670,6 +670,20 @@ def report_completeness_score(bundle: ReportBundle) -> tuple[int, int]:
     return sum(checks), len(checks)
 
 
+def missing_report_sections(bundle: ReportBundle) -> list[str]:
+    """Return friendly names for report sections that still have no results."""
+    missing: list[str] = []
+    if not bundle.summary_markdown:
+        missing.append("Witness timeline")
+    if bundle.geometry is None:
+        missing.append("Landslide geometry")
+    if bundle.monte_carlo is None:
+        missing.append("Uncertainty range")
+    if bundle.rainfall_bundle is None or not getattr(bundle.rainfall_bundle, "series", None):
+        missing.append("Rainfall data")
+    return missing
+
+
 def build_investigation_markdown(bundle: ReportBundle) -> str:
     """Export a readable Markdown summary of the investigation bundle."""
     lines = [
