@@ -10,9 +10,12 @@ from config.settings import OUTPUTS_DIR, get_settings
 from core.reference_detection import reference_oversight_warnings
 from core.report_generator import (
     ReportBundle,
+    build_export_zip,
     build_investigation_json,
     build_investigation_markdown,
+    build_investigation_text,
     build_report,
+    missing_report_sections,
     report_completeness_score,
 )
 from core.state import log_activity
@@ -115,9 +118,13 @@ def render() -> None:
         ("Rainfall", ss.get("rainfall_bundle") is not None),
     ]
     section(1, "What goes in")
-    done_count, total_count = report_completeness_score(_build_bundle())
+    bundle_preview = _build_bundle()
+    done_count, total_count = report_completeness_score(bundle_preview)
     st.progress(done_count / total_count if total_count else 0.0)
     st.caption(f"{done_count} of {total_count} core sections ready ({int(done_count / total_count * 100)}%).")
+    missing = missing_report_sections(bundle_preview)
+    if missing and done_count > 0:
+        st.caption("Still missing: " + ", ".join(missing) + ".")
     for name, ok in checks:
         st.markdown(f"{'✓' if ok else '○'}&nbsp;&nbsp;{name}" if ok
                     else f"<span style='color:var(--muted)'>○&nbsp;&nbsp;{name}</span>",
@@ -163,4 +170,19 @@ def render() -> None:
             build_investigation_markdown(_build_bundle()),
             file_name=f"landslide_investigation_{datetime.now():%Y%m%d_%H%M%S}.md",
             mime="text/markdown",
+        )
+    col_txt, col_zip = st.columns(2)
+    with col_txt:
+        st.download_button(
+            "Download plain text",
+            build_investigation_text(_build_bundle()),
+            file_name=f"landslide_investigation_{datetime.now():%Y%m%d_%H%M%S}.txt",
+            mime="text/plain",
+        )
+    with col_zip:
+        st.download_button(
+            "Download all exports (ZIP)",
+            build_export_zip(_build_bundle()),
+            file_name=f"landslide_investigation_{datetime.now():%Y%m%d_%H%M%S}.zip",
+            mime="application/zip",
         )
