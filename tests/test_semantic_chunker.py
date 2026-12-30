@@ -101,3 +101,51 @@ def test_filter_chunks_by_keyword():
     assert filter_chunks_by_keyword([c1, c2], "boulders") == [c2]
     assert filter_chunks_by_keyword([c1, c2], "W1") == [c1]
 
+
+def test_witness_grouping_category_counts_and_csv_exports():
+    from core.retriever import RetrievalResult, filter_chunks_by_category, retrieval_results_to_csv
+    from core.semantic_chunker import (
+        WitnessChunk,
+        category_counts,
+        chunks_to_csv,
+        group_chunks_by_witness,
+    )
+
+    c1 = WitnessChunk(
+        chunk_id=1, witness_number="1", witness_name="A", witness_identity="resident",
+        page_number=1, statement="Heavy rain started early.",
+        technical_observation="Rain", categories=["rainfall", "warning_signs"],
+        source_document="a.pdf",
+    )
+    c2 = WitnessChunk(
+        chunk_id=2, witness_number="2", witness_name="B", witness_identity="driver",
+        page_number=2, statement="Muddy water crossed the road.",
+        technical_observation="Seepage", categories=["seepage"],
+        source_document="a.pdf",
+    )
+    c3 = WitnessChunk(
+        chunk_id=3, witness_number="1", witness_name="A", witness_identity="resident",
+        page_number=2, statement="More rain followed at night.",
+        technical_observation="Rain", categories=["rainfall"],
+        source_document="a.pdf",
+    )
+
+    grouped = group_chunks_by_witness([c1, c2, c3])
+    assert list(grouped.keys()) == ["1", "2"]
+    assert len(grouped["1"]) == 2
+
+    counts = category_counts([c1, c2, c3])
+    assert counts == {"rainfall": 2, "seepage": 1, "warning_signs": 1}
+
+    assert filter_chunks_by_category([c1, c2, c3], "seepage") == [c2]
+    assert filter_chunks_by_category([c1, c2, c3], "all") == [c1, c2, c3]
+
+    csv_chunks = chunks_to_csv([c1, c2]).strip().splitlines()
+    assert csv_chunks[0].startswith("chunk_id,witness_number,")
+    assert len(csv_chunks) == 3
+
+    results = [RetrievalResult(rank=1, score=0.8123, chunk=c1)]
+    csv_ret = retrieval_results_to_csv(results).strip().splitlines()
+    assert csv_ret[0] == "rank,score,witness,identity,page,source,statement"
+    assert "0.8123" in csv_ret[1]
+
