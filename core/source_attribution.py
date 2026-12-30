@@ -176,3 +176,11 @@ def strip_unsupported(summary: GeneratedSummary, report: VerificationReport) -> 
         else:
             out.append(raw)
     return "\n".join(out)
+
+
+def lowest_support_claims(summary: GeneratedSummary, limit: int = 5) -> list[SummaryClaim]:
+    """Return the claims with the lowest support scores so reviewers check them first."""
+    if limit <= 0:
+        return []
+    checkable = [c for c in summary.claims if not is_absence_statement(c.text)]
+    return sorted(checkable, key=lambda c: (c.support_score, c.supported))[:limit]
