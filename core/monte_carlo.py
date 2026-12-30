@@ -121,6 +121,14 @@ class Distribution:
             })
         return rows
 
+    def relative_ci_width_pct(self, level: float = 0.90) -> float:
+        """Show how wide the confidence interval is as a percent of the median."""
+        med = self.median
+        if not self.samples.size or not np.isfinite(med) or med == 0:
+            return float("nan")
+        lo, hi = self.ci(level)
+        return float((hi - lo) / abs(med) * 100.0)
+
     def ci(self, level: float = 0.90) -> tuple[float, float]:
         if not self.samples.size:
             return (float("nan"), float("nan"))
