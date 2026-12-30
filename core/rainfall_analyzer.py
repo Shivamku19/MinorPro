@@ -695,3 +695,19 @@ def check_rainfall_thresholds(series: RainfallSeries, event_date: date) -> list[
     if not notes:
         notes.append("Rainfall stayed below the preset heavy-rain marks in this window.")
     return notes
+
+
+def peak_day_context(series: RainfallSeries, event_date: date | None = None) -> dict | None:
+    """Return the wettest day, its intensity label, days from event, and 3-day total."""
+    peak = series.peak()
+    if peak is None:
+        return None
+    pk_date, pk_mm = peak
+    totals = antecedent_totals(series, pk_date, windows=(3,))
+    return {
+        "date": pk_date.isoformat(),
+        "rainfall_mm": round(float(pk_mm), 1),
+        "intensity": rainfall_intensity_label(pk_mm),
+        "days_from_event": (pk_date - event_date).days if event_date else None,
+        "three_day_total_mm": totals["3-day antecedent (to event day)"],
+    }
