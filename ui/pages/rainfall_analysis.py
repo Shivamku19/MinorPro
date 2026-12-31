@@ -89,6 +89,13 @@ def render() -> None:
         if up is not None and st.button("Load CSV"):
             _use(load_rainfall_csv(up, source_label=f"uploaded file '{up.name}'"),
                  f"Loaded rainfall CSV {up.name}")
+        st.download_button(
+            "Download CSV template",
+            data=build_rainfall_csv_template(event_date).encode("utf-8"),
+            file_name="rainfall_template.csv",
+            mime="text/csv",
+            key="dl_rain_template",
+        )
 
     bundle = st.session_state.get("rainfall_bundle")
     if bundle is None or not bundle.available:
