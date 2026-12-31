@@ -13,23 +13,39 @@ from PIL import Image
 
 from config.settings import SAMPLE_IMAGES_DIR, get_settings
 from core.geometry_calculator import (
+    SOIL_DENSITIES_T_M3,
     GeometryError,
+    angle_sensitivity_table,
+    angle_table_to_csv,
     classify_landslide_size,
     compare_perspectives,
     compute_geometry,
     correction_factor,
+    density_for_material,
+    estimate_error_for_scale_change,
+    estimate_excavator_hours,
     estimated_mass_tonnes,
+    geometry_summary_bullets,
     horizontal_pixel_scale,
+    scale_ratio_warning,
     vertical_pixel_scale,
     volume_conversions,
 )
 from core.llm_client import get_llm_client
-from core.photo_check import check_photo
-from core.monte_carlo import simulate_from_ensemble, simulate_parametric
+from core.photo_check import check_photo, image_aspect_label, image_resolution_warning
+from core.monte_carlo import (
+    mc_plain_text_summary,
+    sample_count_warning,
+    simulate_from_ensemble,
+    simulate_parametric,
+    uncertainty_confidence_label,
+    volume_range_summary,
+)
 from core.reference_detection import (
     ReferenceObject,
     build_llm_ensemble,
     detect_coco_objects,
+    format_reference_summary,
     manual_library_for,
     propose_from_coco,
     reference_oversight_warnings,
@@ -41,9 +57,11 @@ from core.yolo_segmentation import (
     SCAR_CLASS,
     bbox_from_mask,
     keep_largest_component,
+    mask_solidity_warning,
     model_status,
     render_overlay,
     segment_image,
+    touches_image_border,
 )
 from ui.components import empty, formula, label, page_header, section, source, stats, styled_plot
 from ui.theme import DEBRIS, SCAR, tokens
