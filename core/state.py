@@ -91,9 +91,20 @@ def reset_all() -> None:
     theme = st.session_state.get("theme_mode", "night")
     reset_module_a()
     reset_module_b()
-    for key in ("geocode", "rainfall_bundle", "rainfall_findings", "last_report_path", "activity"):
+    for key in (
+        "geocode", "rainfall_bundle", "rainfall_findings", "last_report_path",
+        "activity", "case_name", "investigator_name", "case_notes", "case_tags",
+    ):
         st.session_state[key] = DEFAULTS[key]
     st.session_state["theme_mode"] = theme
+
+
+def get_case_title() -> str:
+    """Return the user's case name or a clean default label."""
+    from core.case_file import validate_case_name
+
+    raw = st.session_state.get("case_name", "")
+    return validate_case_name(str(raw))
 
 
 def has_any_data() -> bool:
