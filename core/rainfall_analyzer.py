@@ -735,3 +735,16 @@ def peak_day_context(series: RainfallSeries, event_date: date | None = None) -> 
         "days_from_event": (pk_date - event_date).days if event_date else None,
         "three_day_total_mm": totals["3-day antecedent (to event day)"],
     }
+
+
+def cumulative_series(series: RainfallSeries) -> tuple[list[date], list[float]]:
+    """Return sorted dates and running total rainfall in millimetres."""
+    pairs = sorted(zip(series.dates, series.values_mm), key=lambda p: p[0])
+    dates_out: list[date] = []
+    totals: list[float] = []
+    running = 0.0
+    for d, v in pairs:
+        running += float(v or 0.0)
+        dates_out.append(d)
+        totals.append(round(running, 1))
+    return dates_out, totals
