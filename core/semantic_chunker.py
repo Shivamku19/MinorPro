@@ -474,3 +474,12 @@ def unique_witnesses(chunks: list[WitnessChunk]) -> list[str]:
     """Return unique witness numbers sorted numerically when possible."""
     uniq = {str(c.witness_number) for c in chunks}
     return sorted(uniq, key=lambda w: (not w.isdigit(), int(w) if w.isdigit() else 0, w))
+
+
+def witness_chunk_counts(chunks: list[WitnessChunk]) -> dict[str, int]:
+    """Count how many statements belong to each witness, highest first."""
+    counts: dict[str, int] = {}
+    for c in chunks:
+        key = str(c.witness_number)
+        counts[key] = counts.get(key, 0) + 1
+    return dict(sorted(counts.items(), key=lambda item: (-item[1], item[0])))
