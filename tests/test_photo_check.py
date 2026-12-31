@@ -53,3 +53,16 @@ def test_image_resolution_warning():
     assert image_resolution_warning(1200, 800) is None
     assert "small" in (image_resolution_warning(320, 240) or "").lower()
     assert image_resolution_warning(0, 100) is not None
+
+
+def test_image_aspect_label_and_file_size_warning():
+    from core.photo_check import image_aspect_label, photo_file_size_warning
+
+    assert image_aspect_label(1200, 800) == "Landscape"
+    assert image_aspect_label(600, 900) == "Portrait"
+    assert image_aspect_label(800, 800) == "Square"
+    assert image_aspect_label(0, 800) == "Unknown"
+
+    assert photo_file_size_warning(500 * 1024) is None
+    assert "small" in (photo_file_size_warning(5 * 1024) or "").lower()
+    assert "large" in (photo_file_size_warning(25 * 1024 * 1024) or "").lower()
