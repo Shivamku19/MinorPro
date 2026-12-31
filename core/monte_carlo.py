@@ -122,6 +122,14 @@ class Distribution:
         counts, edges = np.histogram(self.samples, bins=bins)
         return [round(float(e), 3) for e in edges], [int(c) for c in counts]
 
+    def mode_estimate(self, bins: int = 20) -> float:
+        """Estimate the most common value from the tallest histogram bar."""
+        edges, counts = self.histogram_bins(bins=bins)
+        if not counts:
+            return float("nan")
+        idx = int(np.argmax(counts))
+        return float((edges[idx] + edges[idx + 1]) / 2.0)
+
     def percentile_table(
         self, points: tuple[float, ...] = (5.0, 25.0, 50.0, 75.0, 95.0)
     ) -> list[dict[str, float | str]]:
