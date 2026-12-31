@@ -790,3 +790,19 @@ def intensity_day_counts(series: RainfallSeries) -> dict[str, int]:
         label = rainfall_intensity_label(float(v))
         counts[label] += 1
     return counts
+
+
+def find_missing_dates(series: RainfallSeries) -> list[date]:
+    """Return calendar dates missing between the first and last recorded day."""
+    rng = series.date_range
+    if rng is None:
+        return []
+    start, end = rng
+    seen = set(series.dates)
+    missing: list[date] = []
+    cur = start + timedelta(days=1)
+    while cur < end:
+        if cur not in seen:
+            missing.append(cur)
+        cur += timedelta(days=1)
+    return missing
