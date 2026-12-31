@@ -56,6 +56,11 @@ class ParsedDocument:
             return 0.0
         return round(self.total_chars / len(self.pages), 1)
 
+    @property
+    def total_tables(self) -> int:
+        """Total number of tables found across all pages."""
+        return sum(len(p.tables) for p in self.pages)
+
     def page(self, number: int) -> PageText | None:
         for p in self.pages:
             if p.page_number == number:
