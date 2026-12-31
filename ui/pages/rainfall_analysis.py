@@ -216,6 +216,28 @@ def render() -> None:
         for note in check_rainfall_thresholds(s, event_date):
             st.caption(note)
 
+        avg_cmp = compare_event_to_average(s, event_date)
+        st.caption(
+            f"Event day vs daily average: **{avg_cmp['event_day_mm']:.1f} mm** vs "
+            f"**{avg_cmp['average_daily_mm']:.2f} mm** ({avg_cmp['ratio_to_average']:.2f}x average)."
+        )
+        missing = find_missing_dates(s)
+        if missing:
+            st.caption(f"Heads up: {len(missing)} day(s) are missing inside this date range.")
+
+        level_counts = intensity_day_counts(s)
+        label("Days by rainfall level")
+        table(
+            ["Level", "Days"],
+            [[lvl, str(cnt)] for lvl, cnt in level_counts.items()],
+            mono=(1,),
+        )
+        with st.expander("What do these rainfall levels mean?"):
+            table(
+                ["Level", "Daily rain"],
+                [[row["Level"], row["Daily rain"]] for row in rainfall_intensity_guide()],
+            )
+
         peaks = find_peaks(bundle, event_date, top_n=3)
         if peaks:
             label("Top daily peaks across all stations")
