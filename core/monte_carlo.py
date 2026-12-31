@@ -566,3 +566,15 @@ def uncertainty_confidence_label(relative_ci_pct: float) -> str:
     if relative_ci_pct <= 120.0:
         return "Wide range"
     return "Very wide range"
+
+
+def sample_count_warning(n_valid: int, min_recommended: int = 500) -> str | None:
+    """Warn if too few valid simulation samples survived filtering."""
+    if n_valid <= 0:
+        return "No valid samples were kept. Check your scar and debris boxes."
+    if n_valid < min_recommended:
+        return (
+            f"Only {n_valid} valid samples survived (below {min_recommended}). "
+            "Try more samples or check the reference boxes."
+        )
+    return None
