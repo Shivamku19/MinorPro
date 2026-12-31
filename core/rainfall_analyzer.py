@@ -852,3 +852,16 @@ def compare_event_to_average(series: RainfallSeries, event_date: date) -> dict[s
         "average_daily_mm": round(avg_mm, 2),
         "ratio_to_average": round(ratio, 2),
     }
+
+
+def build_rainfall_csv_template(event_date: date | None = None) -> str:
+    """Return a small sample CSV template users can fill with local gauge data."""
+    base = event_date or date(2024, 7, 15)
+    rows = [
+        "date,rainfall_mm,station",
+        f"{(base - timedelta(days=2)).isoformat()},12.4,Station A",
+        f"{(base - timedelta(days=1)).isoformat()},48.0,Station A",
+        f"{base.isoformat()},71.5,Station A",
+        f"{(base + timedelta(days=1)).isoformat()},6.2,Station A",
+    ]
+    return "\n".join(rows) + "\n"
