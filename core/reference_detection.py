@@ -139,6 +139,13 @@ class ReferenceObject:
         h = y2 - y1
         return float(h / w) if w > 0 else 0.0
 
+    @property
+    def range_width_pct(self) -> float:
+        """Width of the low-to-high size range as a percent of the chosen size."""
+        if self.dimension_m <= 0:
+            return 0.0
+        return round(100.0 * (self.dimension_high - self.dimension_low) / self.dimension_m, 1)
+
     def to_row(self) -> dict:
         x1, y1, x2, y2 = (round(float(v), 1) for v in self.bbox)
         scale = self.pixel_scale
