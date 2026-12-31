@@ -69,3 +69,15 @@ def image_resolution_warning(width: int, height: int, min_side: int = 400) -> st
             "A sharper photo makes reference boxes and volume estimates easier to trust."
         )
     return None
+
+
+def image_aspect_label(width: int, height: int) -> str:
+    """Label a photo as landscape, portrait, or square."""
+    if width <= 0 or height <= 0:
+        return "Unknown"
+    ratio = width / height
+    if ratio > 1.15:
+        return "Landscape"
+    if ratio < 0.87:
+        return "Portrait"
+    return "Square"
