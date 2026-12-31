@@ -393,3 +393,15 @@ def evaluation_to_csv(report: EvaluationReport) -> str:
             report.judge_rationales.get(dim, ""),
         ])
     return buf.getvalue()
+
+
+def rouge_summary_line(report: EvaluationReport) -> str:
+    """Return one short readable line listing available ROUGE scores."""
+    parts = [
+        f"{m.name.replace(' F1', '')}: {m.value:.3f}"
+        for m in report.rouge
+        if m.available and m.value is not None
+    ]
+    if not parts:
+        return "No ROUGE scores were computed."
+    return " · ".join(parts)
