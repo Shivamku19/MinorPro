@@ -653,7 +653,10 @@ def render() -> None:
     v = st.session_state.get("verification")
     source(summary.engine)
     stats([(f"{v.supported}/{v.total_claims}", "lines backed by their source"),
-           (f"{v.support_rate:.0%}", "support rate")] if v else [])
+           (f"{v.support_rate:.0%}", f"support ({support_rate_label(v.support_rate)})")] if v else [])
+    empty_secs = sections_with_no_evidence(summary)
+    extra_note = f" · No evidence found for: {', '.join(empty_secs)}" if empty_secs else ""
+    st.caption(f"Timeline length: **{summary_word_count(summary):,} words**{extra_note}")
     text = strip_unsupported(summary, v) if v and v.flagged else summary.markdown
     st.container(key="summary_doc").markdown(text)
     if v is not None:
