@@ -468,3 +468,9 @@ def chunks_to_csv(chunks: list[WitnessChunk]) -> str:
             c.statement,
         ])
     return buf.getvalue()
+
+
+def unique_witnesses(chunks: list[WitnessChunk]) -> list[str]:
+    """Return unique witness numbers sorted numerically when possible."""
+    uniq = {str(c.witness_number) for c in chunks}
+    return sorted(uniq, key=lambda w: (not w.isdigit(), int(w) if w.isdigit() else 0, w))
