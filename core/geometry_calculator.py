@@ -394,3 +394,16 @@ def format_volume_short(volume_m3: float) -> str:
     if volume_m3 >= 10_000:
         return f"{volume_m3 / 1_000:.1f}k m³"
     return f"{volume_m3:,.0f} m³"
+
+
+def scale_ratio_warning(s_v: float, s_h: float, max_ratio: float = 2.5) -> str | None:
+    """Warn if vertical and horizontal pixel scales look very far apart."""
+    if s_v <= 0 or s_h <= 0:
+        return "Pixel scales should both be positive numbers."
+    ratio = max(s_v / s_h, s_h / s_v)
+    if ratio > max_ratio:
+        return (
+            f"Vertical and horizontal scales differ by {ratio:.1f}x. "
+            "Check your reference boxes or camera angle before trusting the volume."
+        )
+    return None
