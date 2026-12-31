@@ -148,6 +148,11 @@ class GeometryResult:
         """Approximate perimeter of the scar bounding box in metres."""
         return 2.0 * (self.scar_height_m + self.scar_width_m)
 
+    @property
+    def debris_footprint_hectares(self) -> float:
+        """Debris planar area converted from square metres to hectares."""
+        return self.debris_area_m2 / 10_000.0
+
     def to_dict(self) -> dict:
         """Return a JSON-ready dictionary of all computed geometry fields."""
         return {
