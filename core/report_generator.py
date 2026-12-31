@@ -661,7 +661,11 @@ def build_investigation_json(bundle: ReportBundle) -> str:
         } if bundle.monte_carlo else None,
         "rainfall": {
             "location": bundle.event_location,
-            "event_date": bundle.event_date.isoformat() if bundle.event_date else None,
+            "event_date": (
+                bundle.event_date.isoformat()
+                if hasattr(bundle.event_date, "isoformat")
+                else (str(bundle.event_date) if bundle.event_date else None)
+            ),
             "source": bundle.rainfall_bundle.source if bundle.rainfall_bundle else None,
             "series_count": len(bundle.rainfall_bundle.series) if bundle.rainfall_bundle else 0,
         },
