@@ -192,6 +192,14 @@ class MonteCarloResult:
     n_rejected_hs_outliers: int = 0
     n_rejected_ws_outliers: int = 0
 
+    @property
+    def rejection_rate_pct(self) -> float:
+        """Percent of requested samples removed as invalid or outliers."""
+        if self.n_requested <= 0:
+            return 0.0
+        dropped = self.n_rejected_invalid + self.n_rejected_outlier
+        return round(100.0 * dropped / self.n_requested, 1)
+
     def summary_table(self) -> list[dict]:
         return [
             d.summary_row(self.ci_level)
