@@ -839,3 +839,16 @@ def rainfall_intensity_guide() -> list[dict[str, str]]:
         {"Level": "Very heavy", "Daily rain": "65 to 114.9 mm"},
         {"Level": "Extreme", "Daily rain": "115 mm or more"},
     ]
+
+
+def compare_event_to_average(series: RainfallSeries, event_date: date) -> dict[str, float]:
+    """Compare event-day rainfall with the average daily rainfall in the window."""
+    totals = antecedent_totals(series, event_date, windows=(1,))
+    event_mm = totals["Event day"]
+    avg_mm = series.average_daily_mm
+    ratio = (event_mm / avg_mm) if avg_mm > 0 else 0.0
+    return {
+        "event_day_mm": round(event_mm, 1),
+        "average_daily_mm": round(avg_mm, 2),
+        "ratio_to_average": round(ratio, 2),
+    }
