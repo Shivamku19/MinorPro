@@ -827,3 +827,15 @@ def filter_series_by_date(
         source=series.source,
         source_detail=series.source_detail,
     )
+
+
+def rainfall_intensity_guide() -> list[dict[str, str]]:
+    """Return a short table explaining each daily rainfall label."""
+    return [
+        {"Level": "Dry", "Daily rain": "Below 1 mm"},
+        {"Level": "Light", "Daily rain": "1 to 9.9 mm"},
+        {"Level": "Moderate", "Daily rain": "10 to 34.9 mm"},
+        {"Level": "Heavy", "Daily rain": "35 to 64.9 mm"},
+        {"Level": "Very heavy", "Daily rain": "65 to 114.9 mm"},
+        {"Level": "Extreme", "Daily rain": "115 mm or more"},
+    ]
