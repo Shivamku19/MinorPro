@@ -496,3 +496,12 @@ def chunks_by_page(chunks: list[WitnessChunk]) -> dict[int, list[WitnessChunk]]:
     for c in chunks:
         grouped.setdefault(int(c.page_number), []).append(c)
     return dict(sorted(grouped.items()))
+
+
+def category_share_pct(chunks: list[WitnessChunk]) -> dict[str, float]:
+    """Show what percent of statements mention each topic tag."""
+    total = len(chunks)
+    if total == 0:
+        return {}
+    counts = category_counts(chunks)
+    return {cat: round(100.0 * count / total, 1) for cat, count in counts.items()}
