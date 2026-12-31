@@ -810,3 +810,23 @@ def build_export_zip(bundle: ReportBundle) -> bytes:
 
             zf.writestr("rainfall_summary.csv", rainfall_summary_to_csv(bundle.rainfall_bundle))
     return buf.getvalue()
+
+
+def build_citations_csv(bundle: ReportBundle) -> str:
+    """Export all retrieved witness quotes and citations as CSV."""
+    import csv
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["citation", "witness_number", "witness_identity", "page", "source", "statement"])
+    for r in bundle.retrieved:
+        c = r.chunk
+        writer.writerow([
+            c.citation,
+            c.witness_number,
+            c.witness_identity,
+            c.page_number,
+            c.source_document,
+            c.statement,
+        ])
+    return buf.getvalue()
