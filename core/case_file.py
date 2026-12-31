@@ -105,3 +105,15 @@ def checklist_progress(items: list[tuple[str, bool, str]]) -> tuple[int, int, in
         return 0, 0, 0
     done = sum(1 for _, ok, _ in items if ok)
     return done, total, int(round(100.0 * done / total))
+
+
+def format_case_summary_line(meta: CaseMeta) -> str:
+    """Turn case details into one short line for the top of the app."""
+    parts = [validate_case_name(meta.case_name)]
+    if (meta.location or "").strip():
+        parts.append(meta.location.strip())
+    if (meta.event_date or "").strip():
+        parts.append(meta.event_date.strip())
+    if (meta.investigator or "").strip():
+        parts.append(f"by {meta.investigator.strip()}")
+    return " · ".join(parts)
