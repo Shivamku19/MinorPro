@@ -107,6 +107,14 @@ class Distribution:
             return float("nan")
         return float(np.mean(self.samples > threshold))
 
+    def probability_between(self, low: float, high: float) -> float:
+        """Return the share of samples (0 to 1) between ``low`` and ``high``."""
+        if not self.samples.size:
+            return float("nan")
+        if high < low:
+            low, high = high, low
+        return float(np.mean((self.samples >= low) & (self.samples <= high)))
+
     def percentile_table(
         self, points: tuple[float, ...] = (5.0, 25.0, 50.0, 75.0, 95.0)
     ) -> list[dict[str, float | str]]:
