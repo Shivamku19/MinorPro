@@ -385,3 +385,12 @@ def estimate_excavator_hours(volume_m3: float, rate_m3_per_hour: float = 45.0) -
     if volume_m3 < 0 or rate_m3_per_hour <= 0:
         raise GeometryError("Volume cannot be negative and cleanup rate must be positive.")
     return round(volume_m3 / rate_m3_per_hour, 1)
+
+
+def format_volume_short(volume_m3: float) -> str:
+    """Format debris volume into a short readable string."""
+    if volume_m3 >= 1_000_000:
+        return f"{volume_m3 / 1_000_000:.2f}M m³"
+    if volume_m3 >= 10_000:
+        return f"{volume_m3 / 1_000:.1f}k m³"
+    return f"{volume_m3:,.0f} m³"
