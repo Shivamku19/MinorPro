@@ -348,6 +348,11 @@ def build_report(bundle: ReportBundle, out_path: str | Path) -> Path:
     def heading(title: str) -> Paragraph:
         return Paragraph(f"{next(_section_no)}. {title}", st["h1"])
 
+    if bundle.case_notes:
+        s.append(Spacer(1, 5))
+        safe_notes = bundle.case_notes.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        s.append(Paragraph(f"<b>Case notes.</b> {safe_notes}", st["body"]))
+
     # ---------------- Event overview ---------------- #
     s.append(heading("Landslide event overview"))
     rows = [["Item", "Value"]]
