@@ -306,6 +306,13 @@ def _render_benchmark(chunks, query: str, top_k: int) -> None:
                 rows.append([o.method, "—", "—", "—", "—", "—", "—", o.note])
         table(["Method", "Min", "Max", "Mean", "SD", "Spread", "Zero %", "Note"],
               rows, mono=(1, 2, 3, 4, 5, 6))
+        st.download_button(
+            "Download benchmark results (CSV)",
+            data=benchmark_to_csv(outcomes).encode("utf-8"),
+            file_name="retrieval_benchmark.csv",
+            mime="text/csv",
+            key="dl_benchmark_csv",
+        )
 
         avail = [o for o in outcomes if o.available and len(o.scores) == len(chunks)]
         if avail:
