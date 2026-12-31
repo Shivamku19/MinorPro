@@ -847,3 +847,22 @@ def build_references_csv(bundle: ReportBundle) -> str:
         row = ref.to_row()
         writer.writerow([row.get(k, "") for k in cols])
     return buf.getvalue()
+
+
+def build_report_filename(
+    location: str | None = None, event_date: Any | None = None, ext: str = "pdf"
+) -> str:
+    """Create a clean, safe download filename from location and event date."""
+    import re
+
+    parts = ["landslide_report"]
+    if location and str(location).strip():
+        slug = re.sub(r"[^a-z0-9]+", "_", str(location).lower()).strip("_")[:32]
+        if slug:
+            parts.append(slug)
+    if event_date:
+        parts.append(str(event_date).replace(":", "-").replace(" ", "_"))
+    else:
+        parts.append(datetime.now().strftime("%Y%m%d_%H%M%S"))
+    clean_ext = ext.lstrip(".") or "pdf"
+    return f"{'_'.join(parts)}.{clean_ext}"
