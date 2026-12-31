@@ -801,14 +801,23 @@ def build_export_zip(bundle: ReportBundle) -> bytes:
         zf.writestr("investigation.json", build_investigation_json(bundle))
         zf.writestr("investigation.md", build_investigation_markdown(bundle))
         zf.writestr("investigation.txt", build_investigation_text(bundle))
+        zf.writestr("investigation.html", build_html_summary(bundle))
+        if bundle.retrieved:
+            zf.writestr("citations.csv", build_citations_csv(bundle))
+        if bundle.references:
+            zf.writestr("references.csv", build_references_csv(bundle))
         if bundle.geometry is not None and hasattr(bundle.geometry, "steps_to_csv"):
             zf.writestr("geometry_steps.csv", bundle.geometry.steps_to_csv())
+            from core.geometry_calculator import angle_table_to_csv
+
+            zf.writestr("angle_sensitivity.csv", angle_table_to_csv(bundle.geometry))
         if bundle.monte_carlo is not None and hasattr(bundle.monte_carlo, "to_summary_csv"):
             zf.writestr("monte_carlo_summary.csv", bundle.monte_carlo.to_summary_csv())
         if bundle.rainfall_bundle is not None and getattr(bundle.rainfall_bundle, "series", None):
-            from core.rainfall_analyzer import rainfall_summary_to_csv
+            from core.rainfall_analyzer import daily_rainfall_to_csv, rainfall_summary_to_csv
 
             zf.writestr("rainfall_summary.csv", rainfall_summary_to_csv(bundle.rainfall_bundle))
+            zf.writestr("rainfall_daily.csv", daily_rainfall_to_csv(bundle.rainfall_bundle, bundle.event_date))
     return buf.getvalue()
 
 
