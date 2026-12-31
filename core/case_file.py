@@ -14,3 +14,11 @@ class CaseMeta:
     event_date: str = ""
     notes: str = ""
     tags: list[str] = field(default_factory=list)
+
+
+def validate_case_name(name: str, max_len: int = 80) -> str:
+    """Clean up a case name by trimming spaces and limiting its length."""
+    cleaned = " ".join((name or "").split())
+    if not cleaned:
+        return "Untitled case"
+    return cleaned[:max_len].strip()
