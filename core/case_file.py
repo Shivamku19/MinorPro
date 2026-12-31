@@ -96,3 +96,12 @@ def build_case_checklist(
         ("Load rainfall data", has_rainfall, "Use a sample, live ERA5, or CSV in Step 3."),
         ("Create final PDF", has_report, "Press Create PDF in Step 4 to save your report."),
     ]
+
+
+def checklist_progress(items: list[tuple[str, bool, str]]) -> tuple[int, int, int]:
+    """Return (done_count, total_count, percent) for a checklist."""
+    total = len(items)
+    if total == 0:
+        return 0, 0, 0
+    done = sum(1 for _, ok, _ in items if ok)
+    return done, total, int(round(100.0 * done / total))
