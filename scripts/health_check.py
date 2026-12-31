@@ -26,6 +26,17 @@ from core.reference_detection import ReferenceObject  # noqa: E402
 from core.vector_store import VectorStore  # noqa: E402
 
 
+def check_optional_packages() -> dict[str, str]:
+    """Check if key optional packages can be imported."""
+    import importlib.util
+
+    pkgs = ["pytesseract", "faiss", "sentence_transformers", "reportlab", "plotly"]
+    return {
+        name: ("OK" if importlib.util.find_spec(name) is not None else "MISSING")
+        for name in pkgs
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     import json
 
