@@ -433,3 +433,19 @@ def geometry_summary_bullets(geom: GeometryResult) -> list[str]:
         f"Hauling this volume would take roughly {conv['truck_loads']:,.0f} dump truck loads (10 m³ each).",
     ]
     return bullets
+
+
+def angle_table_to_csv(
+    geom: GeometryResult,
+    angles: tuple[float, ...] = (15.0, 20.0, 25.0, 30.0, 35.0, 45.0),
+) -> str:
+    """Export the slope-angle sensitivity table as a CSV string."""
+    import csv
+    import io
+
+    rows = angle_sensitivity_table(geom, angles=angles)
+    buf = io.StringIO()
+    writer = csv.DictWriter(buf, fieldnames=["angle_deg", "alpha", "volume_m3"])
+    writer.writeheader()
+    writer.writerows(rows)
+    return buf.getvalue()
