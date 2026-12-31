@@ -74,3 +74,25 @@ def load_case_json(raw_json: str) -> tuple[CaseMeta, dict[str, bool]]:
     steps_raw = data.get("steps_done") or {}
     steps = {str(k): bool(v) for k, v in steps_raw.items()} if isinstance(steps_raw, dict) else {}
     return meta, steps
+
+
+def build_case_checklist(
+    *,
+    has_doc: bool = False,
+    has_summary: bool = False,
+    has_image: bool = False,
+    has_geometry: bool = False,
+    has_mc: bool = False,
+    has_rainfall: bool = False,
+    has_report: bool = False,
+) -> list[tuple[str, bool, str]]:
+    """Return a simple list of (label, done, hint) items for one investigation."""
+    return [
+        ("Load witness report", has_doc, "Upload or pick a sample PDF in Step 1."),
+        ("Build witness timeline", has_summary, "Ask a question and write the timeline in Step 1."),
+        ("Segment site photo", has_image, "Upload or pick a landslide photo in Step 2."),
+        ("Measure landslide size", has_geometry, "Set both reference objects and press Compute."),
+        ("Check volume range", has_mc, "Run the uncertainty check in Step 2."),
+        ("Load rainfall data", has_rainfall, "Use a sample, live ERA5, or CSV in Step 3."),
+        ("Create final PDF", has_report, "Press Create PDF in Step 4 to save your report."),
+    ]
