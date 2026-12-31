@@ -204,3 +204,14 @@ def verification_to_csv(summary: GeneratedSummary) -> str:
             c.text,
         ])
     return buf.getvalue()
+
+
+def support_rate_label(rate: float) -> str:
+    """Turn a support rate (0 to 1) into a simple plain-language label."""
+    if rate >= 0.90:
+        return "Strong"
+    if rate >= 0.75:
+        return "Good"
+    if rate >= 0.50:
+        return "Needs review"
+    return "Weak"
