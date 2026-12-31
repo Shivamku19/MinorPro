@@ -668,6 +668,15 @@ def render() -> None:
                 mime="text/csv",
                 key="dl_verification_csv",
             )
+            sec_status = claims_by_section_status(summary)
+            if sec_status:
+                label("Check status by section")
+                table(
+                    ["Section", "Backed", "Flagged"],
+                    [[sec.replace("_", " "), str(d["supported"]), str(d["flagged"])]
+                     for sec, d in sec_status.items()],
+                    mono=(1, 2),
+                )
             weak = lowest_support_claims(summary, limit=3)
             if weak:
                 label("Lowest-scoring lines to check first")
