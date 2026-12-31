@@ -115,6 +115,13 @@ class Distribution:
             low, high = high, low
         return float(np.mean((self.samples >= low) & (self.samples <= high)))
 
+    def histogram_bins(self, bins: int = 12) -> tuple[list[float], list[int]]:
+        """Return rounded bin edges and sample counts for charts or exports."""
+        if not self.samples.size or bins < 1:
+            return [], []
+        counts, edges = np.histogram(self.samples, bins=bins)
+        return [round(float(e), 3) for e in edges], [int(c) for c in counts]
+
     def percentile_table(
         self, points: tuple[float, ...] = (5.0, 25.0, 50.0, 75.0, 95.0)
     ) -> list[dict[str, float | str]]:
