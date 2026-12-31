@@ -183,3 +183,22 @@ def test_document_plain_text_page_summary_and_source_counts():
     assert summary[1]["source"] == "ocr"
 
     assert doc.source_counts() == {"text-layer": 2, "ocr": 1}
+
+
+def test_empty_pages_avg_chars_tables_and_page_search():
+    from core.document_processor import ParsedDocument
+
+    pages = [
+        PageText(1, "Heavy rain started at dawn near the main slope.", "text-layer", tables=[[["A"]]]),
+        PageText(2, "   ", "ocr-unavailable"),
+        PageText(3, "Cracks opened along the retaining wall.", "text-layer", tables=[[["B"]], [["C"]]]),
+    ]
+    doc = ParsedDocument("test.pdf", "test.pdf", pages, 3, False, "test")
+
+    assert doc.empty_pages() == [2]
+    assert doc.total_tables == 3
+    assert doc.average_chars_per_page > 0
+
+    hits = doc.search_pages("cracks")
+    assert len(hits) == 1 and hits[0]["page"] == 3
+    assert doc.search_pages("") == []
