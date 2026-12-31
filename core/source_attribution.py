@@ -215,3 +215,15 @@ def support_rate_label(rate: float) -> str:
     if rate >= 0.50:
         return "Needs review"
     return "Weak"
+
+
+def claims_by_section_status(summary: GeneratedSummary) -> dict[str, dict[str, int]]:
+    """Count supported and flagged claims inside each summary section."""
+    out: dict[str, dict[str, int]] = {}
+    for c in summary.claims:
+        bucket = out.setdefault(c.section, {"supported": 0, "flagged": 0})
+        if c.supported:
+            bucket["supported"] += 1
+        else:
+            bucket["flagged"] += 1
+    return out
