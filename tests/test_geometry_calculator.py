@@ -324,3 +324,68 @@ def test_reference_quality_border_touch_and_mask_coverage():
         class_names={0: DEBRIS_CLASS},
     )
     assert seg.coverage_percent(DEBRIS_CLASS) == pytest.approx(26 / 400 * 100, abs=0.01)
+
+
+def test_perimeter_hectares_materials_cleanup_and_sensitivity():
+    from core.geometry_calculator import (
+        angle_table_to_csv,
+        density_for_material,
+        estimate_error_for_scale_change,
+        estimate_excavator_hours,
+        format_volume_short,
+        geometry_summary_bullets,
+        scale_ratio_warning,
+    )
+
+    g = compute_geometry(
+        scar_bbox=(0, 0, 200, 100), debris_bbox=(0, 50, 200, 150),
+        debris_area_px=10_000, s_v=0.2, s_h=0.1, perspective="above",
+    )
+    assert g.scar_perimeter_m == pytest.approx(80.0)
+    assert g.debris_footprint_hectares == pytest.approx(0.02)
+    assert density_for_material("Wet clay") == pytest.approx(1.9)
+    assert density_for_material("Unknown") == pytest.approx(1.8)
+    assert estimate_excavator_hours(90.0, rate_m3_per_hour=45.0) == 2.0
+    assert format_volume_short(12_400.0) == "12.4k m³"
+    assert format_volume_short(2_500_000.0) == "2.50M m³"
+
+    assert scale_ratio_warning(0.1, 0.12) is None
+    assert "differ by" in (scale_ratio_warning(0.1, 0.5) or "")
+
+    err = estimate_error_for_scale_change(1000.0, pct=10.0)
+    assert err["low_m3"] == pytest.approx(729.0)
+    assert err["high_m3"] == pytest.approx(1331.0)
+
+    bullets = geometry_summary_bullets(g)
+    assert len(bullets) == 4
+    assert "dump truck" in bullets[3]
+
+    csv_lines = angle_table_to_csv(g, angles=(20.0, 30.0)).strip().splitlines()
+    assert csv_lines[0] == "angle_deg,alpha,volume_m3"
+    assert len(csv_lines) == 3
+
+
+def test_reference_helpers_and_mask_solidity():
+    import numpy as np
+    from core.reference_detection import (
+        ReferenceObject,
+        format_reference_summary,
+        recommend_reference_role,
+    )
+    from core.yolo_segmentation import DEBRIS_CLASS, Detection, mask_solidity_warning
+
+    ref = ReferenceObject(
+        role="vertical", name="pole", bbox=(0, 0, 20, 100),
+        dimension_m=4.0, dimension_low=3.6, dimension_high=4.4, confidence=9.0,
+    )
+    assert ref.box_aspect_ratio == pytest.approx(5.0)
+    assert ref.range_width_pct == pytest.approx(20.0)
+    assert "pole" in format_reference_summary(ref)
+    assert recommend_reference_role((0, 0, 20, 100)) == "vertical"
+    assert recommend_reference_role((0, 0, 120, 30)) == "horizontal"
+
+    mask = np.zeros((100, 100), dtype=bool)
+    mask[0:10, 0:10] = True
+    det = Detection(index=1, class_name=DEBRIS_CLASS, confidence=0.8, bbox=(0, 0, 100, 100), mask=mask)
+    assert det.bbox_fill_ratio == pytest.approx(0.01)
+    assert "speckle" in (mask_solidity_warning(det) or "").lower()
