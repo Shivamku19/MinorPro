@@ -378,3 +378,10 @@ SOIL_DENSITIES_T_M3: dict[str, float] = {
 def density_for_material(material: str) -> float:
     """Return a typical bulk density (t/m3) for the chosen landslide material."""
     return SOIL_DENSITIES_T_M3.get(material, 1.8)
+
+
+def estimate_excavator_hours(volume_m3: float, rate_m3_per_hour: float = 45.0) -> float:
+    """Rough cleanup time in excavator hours for a given debris volume."""
+    if volume_m3 < 0 or rate_m3_per_hour <= 0:
+        raise GeometryError("Volume cannot be negative and cleanup rate must be positive.")
+    return round(volume_m3 / rate_m3_per_hour, 1)
