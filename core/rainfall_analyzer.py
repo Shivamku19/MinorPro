@@ -239,6 +239,13 @@ class RainfallSeries:
         """Count days with rainfall strictly below ``threshold_mm``."""
         return sum(1 for v in self.values_mm if v is not None and v < threshold_mm)
 
+    @property
+    def date_range(self) -> tuple[date, date] | None:
+        """Return the first and last dates covered by this series."""
+        if not self.dates:
+            return None
+        return min(self.dates), max(self.dates)
+
 
 @dataclass
 class RainfallBundle:
