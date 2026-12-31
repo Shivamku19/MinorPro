@@ -44,6 +44,10 @@ DEFAULTS: dict[str, Any] = {
     "images_processed": 0,
     "activity": [],
     "last_report_path": None,
+    "case_name": "",
+    "investigator_name": "",
+    "case_notes": "",
+    "case_tags": "",
     "theme_mode": "night",
 }
 
