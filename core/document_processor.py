@@ -116,6 +116,23 @@ class ParsedDocument:
         """Return page numbers that have no readable text."""
         return [p.page_number for p in self.pages if p.char_count == 0]
 
+    def search_pages(self, query: str, snippet_chars: int = 120) -> list[dict]:
+        """Find pages containing ``query`` and return short text previews."""
+        needle = (query or "").strip().lower()
+        if not needle:
+            return []
+        hits: list[dict] = []
+        for p in self.pages:
+            low = p.text.lower()
+            pos = low.find(needle)
+            if pos == -1:
+                continue
+            start = max(0, pos - 30)
+            end = min(len(p.text), start + snippet_chars)
+            snippet = " ".join(p.text[start:end].split())
+            hits.append({"page": p.page_number, "snippet": snippet})
+        return hits
+
 
 def _extract_tables(pdf_path: str) -> dict[int, list[list[list[str]]]]:
     """Extract tables per page with pdfplumber (best-effort)."""
