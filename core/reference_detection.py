@@ -131,6 +131,14 @@ class ReferenceObject:
             return None
         return self.dimension_m / extent
 
+    @property
+    def box_aspect_ratio(self) -> float:
+        """Height divided by width of the reference box, or 0 if width is zero."""
+        x1, y1, x2, y2 = self.bbox
+        w = x2 - x1
+        h = y2 - y1
+        return float(h / w) if w > 0 else 0.0
+
     def to_row(self) -> dict:
         x1, y1, x2, y2 = (round(float(v), 1) for v in self.bbox)
         scale = self.pixel_scale
