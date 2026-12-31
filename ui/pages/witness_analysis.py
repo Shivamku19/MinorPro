@@ -605,11 +605,22 @@ def render() -> None:
     if not results:
         return
     with st.expander(f"{len(results)} closest statements"):
-        st.dataframe(pd.DataFrame([r.to_row() for r in results]),
+        min_sc = st.slider(
+            "Hide statements below score",
+            0.0, 1.0, 0.0, 0.05,
+            key="min_retrieval_score",
+        )
+        shown = filter_results_by_min_score(results, min_score=float(min_sc))
+        st.caption(
+            f"Showing {len(shown)} of {len(results)} · "
+            f"Avg score: **{average_retrieval_score(shown):.3f}** · "
+            f"Witnesses covered: **{distinct_witnesses_in_results(shown)}**"
+        )
+        st.dataframe(pd.DataFrame([r.to_row() for r in shown]),
                      use_container_width=True, hide_index=True)
         st.download_button(
             "Download retrieved statements (CSV)",
-            data=retrieval_results_to_csv(results).encode("utf-8"),
+            data=retrieval_results_to_csv(shown).encode("utf-8"),
             file_name="retrieved_statements.csv",
             mime="text/csv",
             key="dl_retrieved_csv",
