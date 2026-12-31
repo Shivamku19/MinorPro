@@ -545,3 +545,13 @@ def check_reference_quality(
     if ref.confidence < 6.0:
         issues.append(f"Reference '{ref.name}' has a low confidence score ({ref.confidence:.1f}/10).")
     return issues
+
+
+def format_reference_summary(ref: ReferenceObject) -> str:
+    """Return a short readable one-line description of a reference object."""
+    scale = ref.pixel_scale
+    scale_txt = f"{scale:.4f} m/px" if scale else "invalid box"
+    return (
+        f"{ref.role.title()}: {ref.name} — {ref.dimension_m:g} m "
+        f"(range {ref.dimension_low:g}–{ref.dimension_high:g} m, {scale_txt})"
+    )
