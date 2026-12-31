@@ -94,3 +94,26 @@ def test_more_relative_dates_dayparts_and_chunk_sorting():
     c_none = SimpleNamespace(time_reference=None, statement="People lived nearby.")
     ordered = sort_chunks_by_time([c_none, c_late, c_early], date(2014, 7, 30))
     assert ordered == [c_early, c_late, c_none]
+
+
+def test_time_confidence_counts_span_and_clock_extraction():
+    from core.temporal import count_time_confidences, extract_clock_times, format_timeline_span
+
+    texts = [
+        "On 29 July 2014 cracks appeared.",
+        "Water seeped the day before.",
+        "Loud bang at 8:30 p.m. and again at 9:00 p.m.",
+        "People walked by the shop.",
+    ]
+    event = date(2014, 7, 30)
+    counts = count_time_confidences(texts, event_date=event)
+    assert counts["absolute"] == 1
+    assert counts["relative"] == 1
+    assert counts["clock-only"] == 1
+    assert counts["none"] == 1
+
+    span = format_timeline_span(texts, event_date=event)
+    assert "1 day before" in span and "Event day" in span
+    assert format_timeline_span(["No clues here."]) == "No clear time range found."
+
+    assert extract_clock_times(texts[2]) == ["8:30 p.m.", "9:00 p.m."]
