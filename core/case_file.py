@@ -52,3 +52,25 @@ def export_case_json(
     if summary_stats:
         payload["summary_stats"] = dict(summary_stats)
     return json.dumps(payload, indent=2, default=str)
+
+
+def load_case_json(raw_json: str) -> tuple[CaseMeta, dict[str, bool]]:
+    """Read a saved case JSON string back into CaseMeta and step flags."""
+    import json
+
+    data = json.loads(raw_json)
+    if not isinstance(data, dict):
+        raise ValueError("Saved case file must be a JSON object.")
+    tags_raw = data.get("tags") or []
+    tags = [str(t).strip() for t in tags_raw if str(t).strip()] if isinstance(tags_raw, list) else []
+    meta = CaseMeta(
+        case_name=str(data.get("case_name", "")),
+        location=str(data.get("location", "")),
+        investigator=str(data.get("investigator", "")),
+        event_date=str(data.get("event_date", "")),
+        notes=str(data.get("notes", "")),
+        tags=tags,
+    )
+    steps_raw = data.get("steps_done") or {}
+    steps = {str(k): bool(v) for k, v in steps_raw.items()} if isinstance(steps_raw, dict) else {}
+    return meta, steps
