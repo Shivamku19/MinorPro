@@ -105,6 +105,8 @@ def _build_bundle() -> ReportBundle:
         geometry=st.session_state.get("geometry"),
         monte_carlo=mc,
         oversight_flags=oversight,
+        investigator_name=st.session_state.get("investigator_name") or None,
+        case_notes=st.session_state.get("case_notes") or None,
     )
     if seg is not None:
         bundle.overlay_png = _overlay_png()
