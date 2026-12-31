@@ -134,3 +134,42 @@ def test_section_counts_unique_citations_weakest_claims_and_csv():
     csv_lines = verification_to_csv(summary).strip().splitlines()
     assert csv_lines[0] == "section,supported,support_score,citations,note,claim"
     assert len(csv_lines) == 5
+
+
+def test_support_labels_section_status_word_count_citations_and_rouge_line():
+    from core.evaluation import EvaluationReport, MetricResult, rouge_summary_line
+    from core.source_attribution import claims_by_section_status, support_rate_label
+    from core.summarizer import (
+        format_citations_list,
+        sections_with_no_evidence,
+        summary_word_count,
+    )
+
+    assert support_rate_label(0.95) == "Strong"
+    assert support_rate_label(0.80) == "Good"
+    assert support_rate_label(0.60) == "Needs review"
+    assert support_rate_label(0.20) == "Weak"
+
+    ev = [_chunk(1, "Heavy rain fell near the wall.")]
+    claims = [
+        SummaryClaim(text="Heavy rain fell near the wall.", section="rainfall", citations=["[Witness 1, Page 1]"], chunk_ids=[1]),
+        SummaryClaim(text="A rocket landed nearby.", section="impact_and_damage", citations=["[Witness 1, Page 1]"], chunk_ids=[1]),
+        SummaryClaim(text="Not found in the uploaded documents.", section="seepage"),
+    ]
+    summary = GeneratedSummary(
+        markdown="- Heavy rain fell near the wall.\n- A rocket landed nearby.",
+        claims=claims, engine="deterministic", model="test", query="q", evidence=ev,
+    )
+    verify_summary(summary, threshold=0.45)
+
+    assert summary_word_count(summary) == 12
+    assert sections_with_no_evidence(summary) == ["seepage"]
+    assert format_citations_list(summary) == "- [Witness 1, Page 1]"
+
+    sec = claims_by_section_status(summary)
+    assert sec["rainfall"]["supported"] == 1
+    assert sec["impact_and_damage"]["flagged"] == 1
+
+    ev_rep = EvaluationReport(rouge=[MetricResult("ROUGE-1 F1", 0.42, True), MetricResult("ROUGE-L F1", 0.31, True)])
+    assert "ROUGE-1: 0.420" in rouge_summary_line(ev_rep)
+    assert rouge_summary_line(EvaluationReport()) == "No ROUGE scores were computed."
