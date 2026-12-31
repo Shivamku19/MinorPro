@@ -22,3 +22,16 @@ def validate_case_name(name: str, max_len: int = 80) -> str:
     if not cleaned:
         return "Untitled case"
     return cleaned[:max_len].strip()
+
+
+def case_to_dict(meta: CaseMeta, *, steps_done: dict[str, bool] | None = None) -> dict:
+    """Turn case details and step progress into a plain dictionary."""
+    return {
+        "case_name": validate_case_name(meta.case_name),
+        "location": (meta.location or "").strip(),
+        "investigator": (meta.investigator or "").strip(),
+        "event_date": (meta.event_date or "").strip(),
+        "notes": (meta.notes or "").strip(),
+        "tags": [t.strip() for t in (meta.tags or []) if t.strip()],
+        "steps_done": dict(steps_done or {}),
+    }
