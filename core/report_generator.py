@@ -830,3 +830,20 @@ def build_citations_csv(bundle: ReportBundle) -> str:
             c.statement,
         ])
     return buf.getvalue()
+
+
+def build_references_csv(bundle: ReportBundle) -> str:
+    """Export reference objects and pixel scales as CSV."""
+    import csv
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    cols = [
+        "Role", "Object", "Real size (m)", "Range (m)",
+        "Pixel extent", "Scale (m/px)", "Confidence /10", "Source",
+    ]
+    writer.writerow(cols)
+    for ref in bundle.references:
+        row = ref.to_row()
+        writer.writerow([row.get(k, "") for k in cols])
+    return buf.getvalue()
