@@ -420,3 +420,16 @@ def estimate_error_for_scale_change(volume_m3: float, pct: float = 10.0) -> dict
         "low_m3": round(volume_m3 * factor_lo, 1),
         "high_m3": round(volume_m3 * factor_hi, 1),
     }
+
+
+def geometry_summary_bullets(geom: GeometryResult) -> list[str]:
+    """Return short plain-language takeaways from a computed geometry result."""
+    size = classify_landslide_size(geom.debris_volume_m3)
+    conv = volume_conversions(geom.debris_volume_m3)
+    bullets = [
+        f"Rough size category: {size} ({geom.debris_volume_m3:,.0f} m³).",
+        f"The scar is about {geom.scar_height_m:.1f} m tall by {geom.scar_width_m:.1f} m wide.",
+        f"Average debris depth is around {geom.debris_height_avg_m:.2f} m.",
+        f"Hauling this volume would take roughly {conv['truck_loads']:,.0f} dump truck loads (10 m³ each).",
+    ]
+    return bullets
