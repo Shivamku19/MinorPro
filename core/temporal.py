@@ -317,3 +317,8 @@ def format_timeline_span(texts: list[str], event_date: date | None = None) -> st
     earliest = int(round(min(valid)))
     latest = int(round(max(valid)))
     return f"Timeline spans from {relative_day_label(earliest)} to {relative_day_label(latest)}."
+
+
+def extract_clock_times(text: str) -> list[str]:
+    """Pull out all clock time expressions found inside a block of text."""
+    return [m.group(0).strip() for m in _CLOCK_RE.finditer(text or "")]
