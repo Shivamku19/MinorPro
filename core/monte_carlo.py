@@ -553,3 +553,16 @@ def compare_runs(run_a: MonteCarloResult, run_b: MonteCarloResult) -> dict[str, 
         "ci_width_a_m3": round(hi_a - lo_a, 1),
         "ci_width_b_m3": round(hi_b - lo_b, 1),
     }
+
+
+def uncertainty_confidence_label(relative_ci_pct: float) -> str:
+    """Turn relative confidence interval width into a simple label."""
+    if not np.isfinite(relative_ci_pct):
+        return "Not available"
+    if relative_ci_pct <= 35.0:
+        return "Narrow range"
+    if relative_ci_pct <= 70.0:
+        return "Moderate range"
+    if relative_ci_pct <= 120.0:
+        return "Wide range"
+    return "Very wide range"
