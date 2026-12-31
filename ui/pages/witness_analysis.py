@@ -13,14 +13,18 @@ import streamlit as st
 from config.settings import SAMPLE_REPORTS_DIR, get_settings
 from core.document_processor import parse_any
 from core.embeddings import build_embedder
-from core.evaluation import evaluate_multi_run, evaluate_summary
+from core.evaluation import evaluate_multi_run, evaluate_summary, rouge_summary_line
 from core.llm_client import get_llm_client
 from core.retriever import (
     DPRRetriever,
     EmbeddingRetriever,
+    average_retrieval_score,
     benchmark_retrievers,
+    benchmark_to_csv,
     chunk_word_counts,
+    distinct_witnesses_in_results,
     filter_chunks_by_keyword,
+    filter_results_by_min_score,
     project_embeddings_2d,
     retrieval_results_to_csv,
     top_keywords,
@@ -28,12 +32,16 @@ from core.retriever import (
 from core.semantic_chunker import (
     build_chunks,
     category_counts,
+    chunks_missing_time,
     chunks_to_csv,
     classify_categories,
+    witness_chunk_counts,
 )
 from core.source_attribution import (
+    claims_by_section_status,
     lowest_support_claims,
     strip_unsupported,
+    support_rate_label,
     verification_to_csv,
     verify_summary,
 )
@@ -43,7 +51,10 @@ from core.summarizer import (
     format_evidence_block,
     generate_no_retrieval_baseline,
     generate_summary,
+    sections_with_no_evidence,
+    summary_word_count,
 )
+from core.temporal import count_time_confidences, format_timeline_span
 from ui.components import empty, label, page_header, section, source, stats, styled_plot, table
 from ui.theme import BAD, BODY, DEBRIS, MUTED, SCAR, tokens
 
