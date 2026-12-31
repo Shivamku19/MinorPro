@@ -842,8 +842,17 @@ def _monte_carlo_section() -> None:
     with row2[1]:
         _plot_distribution_hist(mc.debris_volume, mc.ci_level, DEBRIS, "mc_vd")
 
-    st.caption(f"{mc.n_rejected_invalid:,} invalid and {mc.n_rejected_outlier:,} volume outlier "
-               f"samples (beyond mean ± 3 SD) removed.")
+    rel_width = mc.debris_volume.relative_ci_width_pct(mc.ci_level)
+    st.caption(
+        f"{volume_range_summary(mc)} · Spread: **{uncertainty_confidence_label(rel_width)}**"
+    )
+    low_warn = sample_count_warning(mc.n_valid)
+    if low_warn:
+        st.warning(low_warn)
+    st.caption(
+        f"{mc.n_rejected_invalid:,} invalid and {mc.n_rejected_outlier:,} volume outlier "
+        f"samples removed ({mc.rejection_rate_pct:.1f}% dropped)."
+    )
     with st.expander("All quantities"):
         st.dataframe(pd.DataFrame(mc.summary_table()), use_container_width=True, hide_index=True)
         st.download_button(
@@ -852,6 +861,19 @@ def _monte_carlo_section() -> None:
             file_name="monte_carlo_summary.csv",
             mime="text/csv",
             key="dl_mc_summary_csv",
+        )
+        st.download_button(
+            "Download percentiles (CSV)",
+            data=mc.percentiles_to_csv().encode("utf-8"),
+            file_name="monte_carlo_percentiles.csv",
+            mime="text/csv",
+            key="dl_mc_pct_csv",
+        )
+        st.text_area(
+            "Short summary to copy",
+            value=mc_plain_text_summary(mc),
+            height=105,
+            key="mc_copy_summary",
         )
         st.download_button(
             "Download summary (JSON)",
