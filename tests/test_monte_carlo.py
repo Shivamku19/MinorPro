@@ -342,3 +342,41 @@ def test_monte_carlo_json_export_and_compare_runs():
     assert diff["median_b_m3"] > diff["median_a_m3"]
     assert diff["median_diff_pct"] > 0
 
+
+
+def test_monte_carlo_range_bins_percentiles_csv_and_text_helpers():
+    from core.monte_carlo import (
+        Distribution,
+        mc_plain_text_summary,
+        sample_count_warning,
+        uncertainty_confidence_label,
+        volume_range_summary,
+    )
+
+    d = Distribution("Volume", "m3", np.array([10.0, 20.0, 20.0, 22.0, 30.0, 40.0]))
+    assert d.probability_between(15.0, 25.0) == pytest.approx(0.5)
+    edges, counts = d.histogram_bins(bins=4)
+    assert len(edges) == 5 and sum(counts) == 6
+    assert np.isfinite(d.mode_estimate(bins=4))
+
+    v = make_ref("vertical", 2.0, 1.8, 2.2, (0, 0, 10, 100))
+    h = make_ref("horizontal", 4.5, 4.0, 5.0, (0, 0, 200, 10))
+    mc = simulate_parametric(
+        vertical_ref=v, horizontal_ref=h,
+        scar_bbox=(0, 0, 400, 300), debris_bbox=(0, 150, 400, 320),
+        debris_area_px=5_000, n_samples=300, seed=5,
+    )
+    assert mc.rejection_rate_pct >= 0.0
+    csv_lines = mc.percentiles_to_csv().strip().splitlines()
+    assert csv_lines[0] == "Quantity,Unit,P5,P25,P50,P75,P95"
+    assert len(csv_lines) == 7
+
+    assert uncertainty_confidence_label(20.0) == "Narrow range"
+    assert uncertainty_confidence_label(50.0) == "Moderate range"
+    assert uncertainty_confidence_label(100.0) == "Wide range"
+    assert uncertainty_confidence_label(180.0) == "Very wide range"
+    assert sample_count_warning(0) is not None
+    assert sample_count_warning(100, min_recommended=500) is not None
+    assert sample_count_warning(600, min_recommended=500) is None
+    assert "Most likely around" in volume_range_summary(mc)
+    assert "Spread label:" in mc_plain_text_summary(mc)
