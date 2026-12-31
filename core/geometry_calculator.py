@@ -143,6 +143,11 @@ class GeometryResult:
         area = self.scar_area_m2
         return self.debris_area_m2 / area if area > 0 else 0.0
 
+    @property
+    def scar_perimeter_m(self) -> float:
+        """Approximate perimeter of the scar bounding box in metres."""
+        return 2.0 * (self.scar_height_m + self.scar_width_m)
+
     def to_dict(self) -> dict:
         """Return a JSON-ready dictionary of all computed geometry fields."""
         return {
