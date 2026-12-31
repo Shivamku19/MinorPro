@@ -499,3 +499,10 @@ def filter_results_by_min_score(
 ) -> list[RetrievalResult]:
     """Keep only retrieved statements with score at or above ``min_score``."""
     return [r for r in results if r.score >= min_score]
+
+
+def average_retrieval_score(results: list[RetrievalResult]) -> float:
+    """Return the mean similarity score for a list of retrieved results."""
+    if not results:
+        return 0.0
+    return round(float(sum(r.score for r in results) / len(results)), 4)
