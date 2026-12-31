@@ -506,3 +506,8 @@ def average_retrieval_score(results: list[RetrievalResult]) -> float:
     if not results:
         return 0.0
     return round(float(sum(r.score for r in results) / len(results)), 4)
+
+
+def distinct_witnesses_in_results(results: list[RetrievalResult]) -> int:
+    """Count how many different witnesses appear in the retrieved statements."""
+    return len({str(r.chunk.witness_number) for r in results})
