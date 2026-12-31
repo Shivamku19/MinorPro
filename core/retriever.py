@@ -511,3 +511,27 @@ def average_retrieval_score(results: list[RetrievalResult]) -> float:
 def distinct_witnesses_in_results(results: list[RetrievalResult]) -> int:
     """Count how many different witnesses appear in the retrieved statements."""
     return len({str(r.chunk.witness_number) for r in results})
+
+
+def benchmark_to_csv(outcomes: list[BenchmarkOutcome]) -> str:
+    """Export retrieval benchmark comparison stats as a CSV string."""
+    import csv
+    import io
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["method", "available", "min", "max", "mean", "std", "spread", "zero_fraction", "note"])
+    for o in outcomes:
+        st_d = o.stats or {}
+        writer.writerow([
+            o.method,
+            "yes" if o.available else "no",
+            f"{st_d['min']:.4f}" if "min" in st_d else "",
+            f"{st_d['max']:.4f}" if "max" in st_d else "",
+            f"{st_d['mean']:.4f}" if "mean" in st_d else "",
+            f"{st_d['std']:.4f}" if "std" in st_d else "",
+            f"{st_d['spread']:.4f}" if "spread" in st_d else "",
+            f"{st_d['zero_fraction']:.4f}" if "zero_fraction" in st_d else "",
+            o.note,
+        ])
+    return buf.getvalue()
