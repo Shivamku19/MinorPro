@@ -502,3 +502,15 @@ def unique_citations(summary: GeneratedSummary) -> list[str]:
 def summary_word_count(summary: GeneratedSummary) -> int:
     """Count words in the generated summary markdown."""
     return len((summary.markdown or "").split())
+
+
+def sections_with_no_evidence(summary: GeneratedSummary) -> list[str]:
+    """Return section keys that only contain 'not found' or absence notes."""
+    by_section: dict[str, list[SummaryClaim]] = {}
+    for claim in summary.claims:
+        by_section.setdefault(claim.section, []).append(claim)
+    empty_keys: list[str] = []
+    for sec, sec_claims in by_section.items():
+        if all("not found" in c.text.lower() or "absence statement" in c.note.lower() for c in sec_claims):
+            empty_keys.append(sec)
+    return empty_keys
