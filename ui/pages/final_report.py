@@ -10,11 +10,15 @@ from config.settings import OUTPUTS_DIR, get_settings
 from core.reference_detection import reference_oversight_warnings
 from core.report_generator import (
     ReportBundle,
+    build_citations_csv,
     build_export_zip,
+    build_html_summary,
     build_investigation_json,
     build_investigation_markdown,
     build_investigation_text,
+    build_references_csv,
     build_report,
+    build_report_filename,
     missing_report_sections,
     report_completeness_score,
 )
