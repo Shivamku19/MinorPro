@@ -303,3 +303,17 @@ def count_time_confidences(
         conf = parse_temporal(t, event_date=event_date).confidence
         counts[conf] = counts.get(conf, 0) + 1
     return counts
+
+
+def format_timeline_span(texts: list[str], event_date: date | None = None) -> str:
+    """Return a short sentence describing how far before/after the event statements reach."""
+    offsets = [
+        parse_temporal(t, event_date=event_date).effective_day_offset(event_date)
+        for t in texts
+    ]
+    valid = [o for o in offsets if o is not None and abs(o) < 9_000]
+    if not valid:
+        return "No clear time range found."
+    earliest = int(round(min(valid)))
+    latest = int(round(max(valid)))
+    return f"Timeline spans from {relative_day_label(earliest)} to {relative_day_label(latest)}."
