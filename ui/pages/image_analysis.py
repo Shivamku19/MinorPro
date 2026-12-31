@@ -637,8 +637,15 @@ def _reference_section() -> None:
                      use_container_width=True, hide_index=True)
         for r in refs:
             source(r.source, f"{r.role}: {r.name}")
+            st.caption(format_reference_summary(r))
             for w in r.warnings + reference_oversight_warnings(r):
                 st.warning(w)
+        v_ref = next((r for r in refs if r.role == "vertical"), None)
+        h_ref = next((r for r in refs if r.role == "horizontal"), None)
+        if v_ref and h_ref and v_ref.pixel_scale and h_ref.pixel_scale:
+            ratio_warn = scale_ratio_warning(v_ref.pixel_scale, h_ref.pixel_scale)
+            if ratio_warn:
+                st.warning(ratio_warn)
         extra = [(f"{r.role}: {r.name}", r.bbox,
                   (237, 237, 237) if r.role == "vertical" else (224, 121, 107)) for r in refs]
         st.image(render_overlay(seg, extra_boxes=extra), use_container_width=True,
