@@ -248,6 +248,27 @@ class MonteCarloResult:
         writer.writerows(rows)
         return buf.getvalue()
 
+    def percentiles_to_csv(
+        self, points: tuple[float, ...] = (5.0, 25.0, 50.0, 75.0, 95.0)
+    ) -> str:
+        """Export percentiles for every simulated quantity as CSV."""
+        import csv
+        import io
+
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow(["Quantity", "Unit", *[f"P{p:g}" for p in points]])
+        for dist in (
+            self.scar_height, self.scar_width, self.debris_height_avg,
+            self.debris_volume, self.s_v, self.s_h,
+        ):
+            vals = [
+                f"{dist.percentile(p):.3f}" if np.isfinite(dist.percentile(p)) else ""
+                for p in points
+            ]
+            writer.writerow([dist.name, dist.unit, *vals])
+        return buf.getvalue()
+
     def to_json(self) -> str:
         """Export simulation settings and summary stats as JSON."""
         import json
