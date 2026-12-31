@@ -195,3 +195,82 @@ def test_streaks_event_share_spread_daily_csv_thresholds_and_peak_context():
     assert ctx["days_from_event"] == -1
     assert ctx["three_day_total_mm"] == pytest.approx(100.2)
 
+
+
+def test_cumulative_rolling_changes_and_levels():
+    from core.rainfall_analyzer import (
+        cumulative_series,
+        daily_change_mm,
+        intensity_day_counts,
+        rainfall_intensity_guide,
+        rolling_sum_series,
+    )
+
+    series = RainfallSeries(
+        station="Gauge F",
+        latitude=None,
+        longitude=None,
+        distance_km=None,
+        dates=[date(2023, 8, 1), date(2023, 8, 2), date(2023, 8, 3), date(2023, 8, 4)],
+        values_mm=[0.0, 10.0, 40.0, 20.0],
+        source="csv",
+    )
+    assert series.median_daily_mm == pytest.approx(15.0)
+    assert series.max_daily_mm == pytest.approx(40.0)
+    assert series.date_range == (date(2023, 8, 1), date(2023, 8, 4))
+
+    _, cum_vals = cumulative_series(series)
+    assert cum_vals == [0.0, 10.0, 50.0, 70.0]
+
+    _, roll_vals = rolling_sum_series(series, window_days=2)
+    assert roll_vals == [0.0, 10.0, 50.0, 60.0]
+
+    with pytest.raises(ValueError):
+        rolling_sum_series(series, window_days=0)
+
+    changes = daily_change_mm(series)
+    assert changes == [
+        (date(2023, 8, 2), 10.0),
+        (date(2023, 8, 3), 30.0),
+        (date(2023, 8, 4), -20.0),
+    ]
+
+    counts = intensity_day_counts(series)
+    assert counts["Dry"] == 1
+    assert counts["Moderate"] == 2
+    assert counts["Heavy"] == 1
+    assert len(rainfall_intensity_guide()) == 6
+
+
+def test_missing_dates_filter_event_ratio_and_template():
+    from core.rainfall_analyzer import (
+        build_rainfall_csv_template,
+        compare_event_to_average,
+        filter_series_by_date,
+        find_missing_dates,
+    )
+
+    series = RainfallSeries(
+        station="Gauge G",
+        latitude=None,
+        longitude=None,
+        distance_km=None,
+        dates=[date(2023, 8, 1), date(2023, 8, 3), date(2023, 8, 4)],
+        values_mm=[10.0, 50.0, 30.0],
+        source="csv",
+    )
+    assert find_missing_dates(series) == [date(2023, 8, 2)]
+
+    trimmed = filter_series_by_date(series, date(2023, 8, 2), date(2023, 8, 3))
+    assert trimmed.dates == [date(2023, 8, 3)]
+    assert trimmed.values_mm == [50.0]
+
+    cmp_info = compare_event_to_average(series, date(2023, 8, 3))
+    assert cmp_info["event_day_mm"] == 50.0
+    assert cmp_info["average_daily_mm"] == pytest.approx(30.0)
+    assert cmp_info["ratio_to_average"] == pytest.approx(1.67, abs=0.01)
+
+    template = build_rainfall_csv_template(date(2024, 6, 10))
+    lines = template.strip().splitlines()
+    assert lines[0] == "date,rainfall_mm,station"
+    assert "2024-06-10,71.5,Station A" in lines
