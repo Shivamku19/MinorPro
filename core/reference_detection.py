@@ -555,3 +555,11 @@ def format_reference_summary(ref: ReferenceObject) -> str:
         f"{ref.role.title()}: {ref.name} — {ref.dimension_m:g} m "
         f"(range {ref.dimension_low:g}–{ref.dimension_high:g} m, {scale_txt})"
     )
+
+
+def recommend_reference_role(bbox: tuple[float, float, float, float]) -> str:
+    """Suggest whether a drawn box fits better as a vertical or horizontal reference."""
+    x1, y1, x2, y2 = bbox
+    width = x2 - x1
+    height = y2 - y1
+    return "vertical" if height >= width else "horizontal"
