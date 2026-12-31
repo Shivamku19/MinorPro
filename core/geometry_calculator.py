@@ -364,3 +364,17 @@ def angle_sensitivity_table(
             "volume_m3": round(base_volume * alpha, 1),
         })
     return rows
+
+
+SOIL_DENSITIES_T_M3: dict[str, float] = {
+    "Mixed wet soil (default)": 1.8,
+    "Loose dry sand": 1.5,
+    "Wet clay": 1.9,
+    "Gravel and soil": 2.0,
+    "Rock and boulder debris": 2.3,
+}
+
+
+def density_for_material(material: str) -> float:
+    """Return a typical bulk density (t/m3) for the chosen landslide material."""
+    return SOIL_DENSITIES_T_M3.get(material, 1.8)
