@@ -156,6 +156,24 @@ def _segmentation_section() -> None:
     overlay = render_overlay(seg)
     st.image(overlay, use_container_width=True,
              caption=f"{Path(seg.image_path).name} · amber = scar, blue = debris")
+    orient = image_aspect_label(seg.image_width, seg.image_height)
+    st.caption(
+        f"Photo size: {seg.image_width} × {seg.image_height} px ({orient}) · "
+        f"Scar covers {seg.coverage_percent(SCAR_CLASS):.1f}% · "
+        f"Debris covers {seg.coverage_percent(DEBRIS_CLASS):.1f}% of the photo."
+    )
+    res_warn = image_resolution_warning(seg.image_width, seg.image_height)
+    if res_warn:
+        st.warning(res_warn)
+    for det in seg.active():
+        fill_warn = mask_solidity_warning(det)
+        if fill_warn:
+            st.caption(f"Heads up: {fill_warn}")
+        if touches_image_border(det.mask):
+            st.caption(
+                f"Heads up: the {det.class_name} mask touches the photo edge, "
+                "so part of it may be cut off."
+            )
 
     with st.expander("Edit instances"):
         st.caption("Untick an instance to leave it out of the geometry.")
