@@ -488,3 +488,11 @@ def witness_chunk_counts(chunks: list[WitnessChunk]) -> dict[str, int]:
 def chunks_missing_time(chunks: list[WitnessChunk]) -> list[WitnessChunk]:
     """Return witness statements that have no time hint attached."""
     return [c for c in chunks if not (c.time_reference or "").strip()]
+
+
+def chunks_by_page(chunks: list[WitnessChunk]) -> dict[int, list[WitnessChunk]]:
+    """Group witness statements by their PDF page number."""
+    grouped: dict[int, list[WitnessChunk]] = {}
+    for c in chunks:
+        grouped.setdefault(int(c.page_number), []).append(c)
+    return dict(sorted(grouped.items()))
