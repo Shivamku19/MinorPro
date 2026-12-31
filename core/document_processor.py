@@ -49,6 +49,13 @@ class ParsedDocument:
     def total_chars(self) -> int:
         return sum(p.char_count for p in self.pages)
 
+    @property
+    def average_chars_per_page(self) -> float:
+        """Average number of characters found per page."""
+        if not self.pages:
+            return 0.0
+        return round(self.total_chars / len(self.pages), 1)
+
     def page(self, number: int) -> PageText | None:
         for p in self.pages:
             if p.page_number == number:
