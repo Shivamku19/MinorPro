@@ -778,3 +778,15 @@ def daily_change_mm(series: RainfallSeries) -> list[tuple[date, float]]:
         curr_val = float(pairs[i][1] or 0.0)
         changes.append((pairs[i][0], round(curr_val - prev_val, 1)))
     return changes
+
+
+def intensity_day_counts(series: RainfallSeries) -> dict[str, int]:
+    """Count how many days fall into each plain-language rain level."""
+    levels = ["Dry", "Light", "Moderate", "Heavy", "Very heavy", "Extreme"]
+    counts = {level: 0 for level in levels}
+    for v in series.values_mm:
+        if v is None:
+            continue
+        label = rainfall_intensity_label(float(v))
+        counts[label] += 1
+    return counts
