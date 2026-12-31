@@ -221,6 +221,12 @@ class RainfallSeries:
             return float(vals[mid])
         return float((vals[mid - 1] + vals[mid]) / 2.0)
 
+    @property
+    def max_daily_mm(self) -> float:
+        """Highest single-day rainfall value in this series."""
+        pk = self.peak()
+        return float(pk[1]) if pk else 0.0
+
     def peak(self) -> tuple[date, float] | None:
         pairs = [(d, v) for d, v in zip(self.dates, self.values_mm) if v is not None]
         return max(pairs, key=lambda p: p[1]) if pairs else None
