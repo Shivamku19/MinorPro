@@ -701,15 +701,23 @@ def _geometry_section() -> None:
         (f"{geom.debris_height_avg_m:.2f} m", "average debris depth"),
         (f"{geom.debris_volume_m3:,.0f} m³", "debris volume"),
     ])
+    material = st.selectbox(
+        "Soil / debris type (for mass estimate)",
+        list(SOIL_DENSITIES_T_M3.keys()),
+        key="geom_soil_type",
+    )
+    density = density_for_material(material)
     size_label = classify_landslide_size(geom.debris_volume_m3)
-    mass_t = estimated_mass_tonnes(geom.debris_volume_m3)
+    mass_t = estimated_mass_tonnes(geom.debris_volume_m3, density_t_m3=density)
     conv = volume_conversions(geom.debris_volume_m3)
+    exc_hours = estimate_excavator_hours(geom.debris_volume_m3)
     comp = compare_perspectives(geom)
     st.caption(
         f"Estimated size class: **{size_label}** · "
-        f"Approx. debris mass (at 1.8 t/m³): **{mass_t:,.0f} tonnes** · "
+        f"Approx. debris mass (at {density:.1f} t/m³): **{mass_t:,.0f} tonnes** · "
         f"Scar area: **{geom.scar_area_m2:,.1f} m²** · "
-        f"About **{conv['truck_loads']:,.0f} dump truck loads** (10 m³ each)"
+        f"About **{conv['truck_loads']:,.0f} dump truck loads** (10 m³ each) · "
+        f"Roughly **{exc_hours:,.1f} excavator hours** to clear"
     )
     st.caption(
         f"If taken from overhead: **{comp['overhead_m3']:,.0f} m³** · "
