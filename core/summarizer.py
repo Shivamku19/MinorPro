@@ -514,3 +514,11 @@ def sections_with_no_evidence(summary: GeneratedSummary) -> list[str]:
         if all("not found" in c.text.lower() or "absence statement" in c.note.lower() for c in sec_claims):
             empty_keys.append(sec)
     return empty_keys
+
+
+def format_citations_list(summary: GeneratedSummary) -> str:
+    """Format all unique summary citations as a simple bullet list."""
+    cites = unique_citations(summary)
+    if not cites:
+        return "No citations found."
+    return "\n".join(f"- {c}" for c in cites)
