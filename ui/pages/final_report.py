@@ -177,18 +177,42 @@ def render() -> None:
             file_name=f"landslide_investigation_{datetime.now():%Y%m%d_%H%M%S}.md",
             mime="text/markdown",
         )
-    col_txt, col_zip = st.columns(2)
+    bundle_dl = _build_bundle()
+    col_txt, col_html, col_zip = st.columns(3)
     with col_txt:
         st.download_button(
             "Download plain text",
-            build_investigation_text(_build_bundle()),
-            file_name=f"landslide_investigation_{datetime.now():%Y%m%d_%H%M%S}.txt",
+            build_investigation_text(bundle_dl),
+            file_name=build_report_filename(bundle_dl.event_location, bundle_dl.event_date, "txt"),
             mime="text/plain",
+        )
+    with col_html:
+        st.download_button(
+            "Download HTML report",
+            build_html_summary(bundle_dl),
+            file_name=build_report_filename(bundle_dl.event_location, bundle_dl.event_date, "html"),
+            mime="text/html",
         )
     with col_zip:
         st.download_button(
             "Download all exports (ZIP)",
-            build_export_zip(_build_bundle()),
-            file_name=f"landslide_investigation_{datetime.now():%Y%m%d_%H%M%S}.zip",
+            build_export_zip(bundle_dl),
+            file_name=build_report_filename(bundle_dl.event_location, bundle_dl.event_date, "zip"),
             mime="application/zip",
         )
+    if bundle_dl.retrieved or bundle_dl.references:
+        c_cite, c_ref = st.columns(2)
+        if bundle_dl.retrieved:
+            c_cite.download_button(
+                "Download citations (CSV)",
+                build_citations_csv(bundle_dl),
+                file_name=build_report_filename(bundle_dl.event_location, bundle_dl.event_date, "citations.csv"),
+                mime="text/csv",
+            )
+        if bundle_dl.references:
+            c_ref.download_button(
+                "Download reference objects (CSV)",
+                build_references_csv(bundle_dl),
+                file_name=build_report_filename(bundle_dl.event_location, bundle_dl.event_date, "references.csv"),
+                mime="text/csv",
+            )
