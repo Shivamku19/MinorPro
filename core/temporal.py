@@ -292,3 +292,14 @@ def sort_chunks_by_time(chunks: list, event_date: date | None = None) -> list:
             event_date,
         ).sort_key(event_date),
     )
+
+
+def count_time_confidences(
+    texts: list[str], event_date: date | None = None
+) -> dict[str, int]:
+    """Count how many texts have exact dates, relative hints, clock times, or none."""
+    counts: dict[str, int] = {}
+    for t in texts:
+        conf = parse_temporal(t, event_date=event_date).confidence
+        counts[conf] = counts.get(conf, 0) + 1
+    return counts
