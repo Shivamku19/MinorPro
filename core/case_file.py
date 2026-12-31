@@ -35,3 +35,20 @@ def case_to_dict(meta: CaseMeta, *, steps_done: dict[str, bool] | None = None) -
         "tags": [t.strip() for t in (meta.tags or []) if t.strip()],
         "steps_done": dict(steps_done or {}),
     }
+
+
+def export_case_json(
+    meta: CaseMeta,
+    *,
+    steps_done: dict[str, bool] | None = None,
+    summary_stats: dict | None = None,
+) -> str:
+    """Save case details and quick step numbers as readable JSON."""
+    import json
+    from datetime import datetime
+
+    payload = case_to_dict(meta, steps_done=steps_done)
+    payload["saved_at"] = datetime.now().isoformat(timespec="seconds")
+    if summary_stats:
+        payload["summary_stats"] = dict(summary_stats)
+    return json.dumps(payload, indent=2, default=str)
