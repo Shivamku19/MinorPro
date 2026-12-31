@@ -149,3 +149,36 @@ def test_witness_grouping_category_counts_and_csv_exports():
     assert csv_ret[0] == "rank,score,witness,identity,page,source,statement"
     assert "0.8123" in csv_ret[1]
 
+
+
+def test_unique_witnesses_counts_missing_time_pages_and_shares():
+    from core.semantic_chunker import (
+        WitnessChunk,
+        category_share_pct,
+        chunks_by_page,
+        chunks_missing_time,
+        unique_witnesses,
+        witness_chunk_counts,
+    )
+
+    c1 = WitnessChunk(
+        chunk_id=1, witness_number="10", witness_name="A", witness_identity="resident",
+        page_number=2, statement="Rain fell all day.", technical_observation="Rain",
+        categories=["rainfall"], time_reference="morning",
+    )
+    c2 = WitnessChunk(
+        chunk_id=2, witness_number="2", witness_name="B", witness_identity="driver",
+        page_number=1, statement="Cracks widened on the wall.", technical_observation="Cracks",
+        categories=["cracks_and_damage"], time_reference=None,
+    )
+    c3 = WitnessChunk(
+        chunk_id=3, witness_number="2", witness_name="B", witness_identity="driver",
+        page_number=2, statement="More rain followed.", technical_observation="Rain",
+        categories=["rainfall"], time_reference="9 pm",
+    )
+    items = [c1, c2, c3]
+    assert unique_witnesses(items) == ["2", "10"]
+    assert witness_chunk_counts(items) == {"2": 2, "10": 1}
+    assert chunks_missing_time(items) == [c2]
+    assert list(chunks_by_page(items).keys()) == [1, 2]
+    assert category_share_pct(items)["rainfall"] == 66.7
