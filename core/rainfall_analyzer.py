@@ -748,3 +748,20 @@ def cumulative_series(series: RainfallSeries) -> tuple[list[date], list[float]]:
         dates_out.append(d)
         totals.append(round(running, 1))
     return dates_out, totals
+
+
+def rolling_sum_series(
+    series: RainfallSeries, window_days: int = 3
+) -> tuple[list[date], list[float]]:
+    """Return sorted dates and rolling ``window_days`` rainfall totals."""
+    if window_days < 1:
+        raise ValueError("window_days must be at least 1")
+    pairs = sorted(zip(series.dates, series.values_mm), key=lambda p: p[0])
+    dates_out: list[date] = []
+    totals: list[float] = []
+    vals = [float(v or 0.0) for _, v in pairs]
+    for i, (d, _) in enumerate(pairs):
+        start = max(0, i - window_days + 1)
+        dates_out.append(d)
+        totals.append(round(sum(vals[start : i + 1]), 1))
+    return dates_out, totals
