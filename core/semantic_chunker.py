@@ -483,3 +483,8 @@ def witness_chunk_counts(chunks: list[WitnessChunk]) -> dict[str, int]:
         key = str(c.witness_number)
         counts[key] = counts.get(key, 0) + 1
     return dict(sorted(counts.items(), key=lambda item: (-item[1], item[0])))
+
+
+def chunks_missing_time(chunks: list[WitnessChunk]) -> list[WitnessChunk]:
+    """Return witness statements that have no time hint attached."""
+    return [c for c in chunks if not (c.time_reference or "").strip()]
