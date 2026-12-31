@@ -407,3 +407,16 @@ def scale_ratio_warning(s_v: float, s_h: float, max_ratio: float = 2.5) -> str |
             "Check your reference boxes or camera angle before trusting the volume."
         )
     return None
+
+
+def estimate_error_for_scale_change(volume_m3: float, pct: float = 10.0) -> dict[str, float]:
+    """Show how much volume moves if both pixel scales change by +/- ``pct`` percent."""
+    if volume_m3 < 0:
+        raise GeometryError("Volume cannot be negative.")
+    factor_lo = max(0.0, 1.0 - pct / 100.0) ** 3
+    factor_hi = (1.0 + pct / 100.0) ** 3
+    return {
+        "pct": float(pct),
+        "low_m3": round(volume_m3 * factor_lo, 1),
+        "high_m3": round(volume_m3 * factor_hi, 1),
+    }
