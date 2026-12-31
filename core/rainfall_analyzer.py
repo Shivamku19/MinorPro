@@ -806,3 +806,24 @@ def find_missing_dates(series: RainfallSeries) -> list[date]:
             missing.append(cur)
         cur += timedelta(days=1)
     return missing
+
+
+def filter_series_by_date(
+    series: RainfallSeries, start: date, end: date
+) -> RainfallSeries:
+    """Return a copy of the rainfall series trimmed to ``start..end`` inclusive."""
+    kept = [
+        (d, v)
+        for d, v in zip(series.dates, series.values_mm)
+        if start <= d <= end
+    ]
+    return RainfallSeries(
+        station=series.station,
+        latitude=series.latitude,
+        longitude=series.longitude,
+        distance_km=series.distance_km,
+        dates=[d for d, _ in kept],
+        values_mm=[v for _, v in kept],
+        source=series.source,
+        source_detail=series.source_detail,
+    )
