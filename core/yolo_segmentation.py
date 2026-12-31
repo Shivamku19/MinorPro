@@ -56,6 +56,14 @@ class Detection:
     def height_px(self) -> float:
         return float(self.bbox[3] - self.bbox[1])
 
+    @property
+    def bbox_fill_ratio(self) -> float:
+        """Fraction of the bounding box area filled by the mask (0 to 1)."""
+        box_area = max(0.0, self.width_px) * max(0.0, self.height_px)
+        if box_area <= 0:
+            return 0.0
+        return round(min(1.0, self.pixel_area / box_area), 3)
+
     def to_row(self) -> dict:
         x1, y1, x2, y2 = (round(float(v), 1) for v in self.bbox)
         return {
