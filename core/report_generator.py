@@ -705,6 +705,10 @@ def build_investigation_markdown(bundle: ReportBundle) -> str:
         f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
         "",
     ]
+    if bundle.investigator_name:
+        lines.extend([f"Investigator: {bundle.investigator_name}", ""])
+    if bundle.case_notes:
+        lines.extend(["## Case Notes", "", bundle.case_notes.strip(), ""])
     if bundle.summary_markdown:
         lines.extend(["## Witness Timeline", "", bundle.summary_markdown.strip(), ""])
     if bundle.geometry is not None:
