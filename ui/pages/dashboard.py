@@ -56,6 +56,47 @@ def render() -> None:
             done = bool(st.session_state.get(flag))
             st.page_link(nav.PAGES[key], label="Done ✓" if done else "Start →")
 
+    meta = CaseMeta(
+        case_name=st.session_state.get("case_name", ""),
+        location=st.session_state.get("rain_location", ""),
+        investigator=st.session_state.get("investigator_name", ""),
+        event_date=str(st.session_state.get("rain_date") or ""),
+        notes=st.session_state.get("case_notes", ""),
+        tags=[t.strip() for t in st.session_state.get("case_tags", "").split(",") if t.strip()],
+    )
+    if meta.case_name.strip() or meta.investigator.strip():
+        st.caption(format_case_summary_line(meta))
+
+    with st.expander("Case details & quick notes"):
+        col_c1, col_c2 = st.columns(2)
+        col_c1.text_input("Case name", key="case_name", placeholder="e.g. Malin 2014 slope slide")
+        col_c2.text_input("Investigator name", key="investigator_name", placeholder="Your name")
+        st.text_input("Tags (comma separated)", key="case_tags", placeholder="monsoon, road blocked")
+        st.text_area("Quick notes", key="case_notes", height=80, placeholder="Write any notes here...")
+
+    checklist = build_case_checklist(
+        has_doc=bool(st.session_state.get("doc")),
+        has_summary=bool(st.session_state.get("summary")),
+        has_image=bool(st.session_state.get("image_path")),
+        has_geometry=bool(st.session_state.get("geometry")),
+        has_mc=bool(st.session_state.get("monte_carlo")),
+        has_rainfall=bool(st.session_state.get("rainfall_bundle")),
+        has_report=bool(st.session_state.get("last_report_path")),
+    )
+    done_n, total_n, pct = checklist_progress(checklist)
+    with st.expander(f"Investigation checklist ({done_n}/{total_n} done, {pct}%)"):
+        for item_label, is_done, hint in checklist:
+            mark = "✓" if is_done else "○"
+            st.caption(f"{mark} **{item_label}**" + ("" if is_done else f" — {hint}"))
+        step_flags = {item_label: is_done for item_label, is_done, _ in checklist}
+        st.download_button(
+            "Save case info (JSON)",
+            data=export_case_json(meta, steps_done=step_flags).encode("utf-8"),
+            file_name="case_details.json",
+            mime="application/json",
+            key="dl_case_json_btn",
+        )
+
     activity = st.session_state.get("activity") or []
     if activity:
         with st.expander("Recent activity"):
