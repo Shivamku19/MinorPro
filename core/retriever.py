@@ -492,3 +492,10 @@ def retrieval_results_to_csv(results: list[RetrievalResult]) -> str:
             r.chunk.statement,
         ])
     return buf.getvalue()
+
+
+def filter_results_by_min_score(
+    results: list[RetrievalResult], min_score: float = 0.0
+) -> list[RetrievalResult]:
+    """Keep only retrieved statements with score at or above ``min_score``."""
+    return [r for r in results if r.score >= min_score]
