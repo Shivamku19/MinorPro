@@ -81,3 +81,12 @@ def image_aspect_label(width: int, height: int) -> str:
     if ratio < 0.87:
         return "Portrait"
     return "Square"
+
+
+def photo_file_size_warning(size_bytes: int, min_kb: int = 15, max_mb: int = 20) -> str | None:
+    """Warn if an uploaded photo file looks unusually tiny or very large."""
+    if size_bytes < min_kb * 1024:
+        return f"This photo file is very small ({size_bytes / 1024:.1f} KB) and may be blurry."
+    if size_bytes > max_mb * 1024 * 1024:
+        return f"This photo file is large ({size_bytes / (1024 * 1024):.1f} MB) and may take longer."
+    return None
