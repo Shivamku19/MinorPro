@@ -497,3 +497,8 @@ def unique_citations(summary: GeneratedSummary) -> list[str]:
                 seen.add(cite)
                 ordered.append(cite)
     return ordered
+
+
+def summary_word_count(summary: GeneratedSummary) -> int:
+    """Count words in the generated summary markdown."""
+    return len((summary.markdown or "").split())
