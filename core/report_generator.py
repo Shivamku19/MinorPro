@@ -644,6 +644,8 @@ def build_investigation_json(bundle: ReportBundle) -> str:
         "title": bundle.title,
         "subtitle": bundle.subtitle,
         "generated_at": datetime.now().isoformat(timespec="seconds"),
+        "investigator": bundle.investigator_name,
+        "case_notes": bundle.case_notes,
         "witness": {
             "summary": bundle.summary_markdown,
             "summary_engine": bundle.summary_engine,
