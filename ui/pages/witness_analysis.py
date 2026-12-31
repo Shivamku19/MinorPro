@@ -108,6 +108,38 @@ def _render_chunk_review(doc, chunks) -> None:
         if cats:
             cat_text = ", ".join(f"{k.replace('_', ' ')} ({v})" for k, v in cats.items())
             st.caption(f"Topics found: {cat_text}")
+        empty_pg = doc.empty_pages()
+        src_counts = doc.source_counts()
+        src_text = ", ".join(f"{k}: {v}" for k, v in src_counts.items())
+        st.caption(
+            f"Pages: {src_text} · Avg {doc.average_chars_per_page} chars/page · "
+            f"Tables found: {doc.total_tables}"
+            + (f" · Blank pages: {empty_pg}" if empty_pg else "")
+        )
+        no_time_n = len(chunks_missing_time(chunks))
+        time_conf = count_time_confidences([c.statement for c in chunks])
+        st.caption(
+            f"Statements with no time hint: **{no_time_n}** of {len(chunks)} · "
+            + f"{format_timeline_span([c.statement for c in chunks])}"
+            + (f" · Time clues: {time_conf}" if time_conf else "")
+        )
+        w_counts = witness_chunk_counts(chunks)
+        if w_counts:
+            top_w = ", ".join(f"W{w} ({n})" for w, n in list(w_counts.items())[:6])
+            st.caption(f"Most active witnesses: {top_w}")
+        page_q = st.text_input(
+            "Search inside PDF pages",
+            placeholder="Find a word across pages...",
+            key=f"pdf_page_search_{doc.filename}",
+        )
+        if page_q.strip():
+            hits = doc.search_pages(page_q)
+            if hits:
+                st.caption(f"Found on {len(hits)} page(s):")
+                for h in hits[:5]:
+                    st.caption(f"Page {h['page']}: …{h['snippet']}…")
+            else:
+                st.caption("No matching text found in the pages.")
         st.download_button(
             "Download all statements (CSV)",
             data=chunks_to_csv(chunks).encode("utf-8"),
