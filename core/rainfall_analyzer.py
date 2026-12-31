@@ -765,3 +765,16 @@ def rolling_sum_series(
         dates_out.append(d)
         totals.append(round(sum(vals[start : i + 1]), 1))
     return dates_out, totals
+
+
+def daily_change_mm(series: RainfallSeries) -> list[tuple[date, float]]:
+    """Return how much daily rainfall went up or down compared with the day before."""
+    pairs = sorted(zip(series.dates, series.values_mm), key=lambda p: p[0])
+    if len(pairs) < 2:
+        return []
+    changes: list[tuple[date, float]] = []
+    for i in range(1, len(pairs)):
+        prev_val = float(pairs[i - 1][1] or 0.0)
+        curr_val = float(pairs[i][1] or 0.0)
+        changes.append((pairs[i][0], round(curr_val - prev_val, 1)))
+    return changes
