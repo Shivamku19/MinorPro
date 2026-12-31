@@ -387,3 +387,14 @@ def render_overlay(
         )
 
     return out
+
+
+def mask_solidity_warning(det: Detection, min_fill: float = 0.20) -> str | None:
+    """Warn when a mask fills only a tiny part of its bounding box."""
+    fill = det.bbox_fill_ratio
+    if det.pixel_area > 0 and fill < min_fill:
+        return (
+            f"The {det.class_name} mask fills only {fill * 100:.0f}% of its box. "
+            "Try 'Remove speckle' to clear stray pixels."
+        )
+    return None
