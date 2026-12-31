@@ -100,6 +100,10 @@ class ParsedDocument:
             counts[p.source] = counts.get(p.source, 0) + 1
         return counts
 
+    def empty_pages(self) -> list[int]:
+        """Return page numbers that have no readable text."""
+        return [p.page_number for p in self.pages if p.char_count == 0]
+
 
 def _extract_tables(pdf_path: str) -> dict[int, list[list[list[str]]]]:
     """Extract tables per page with pdfplumber (best-effort)."""
