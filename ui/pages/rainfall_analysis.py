@@ -129,6 +129,25 @@ def render() -> None:
     fig.update_layout(title=f"Daily rainfall — {s.station} (Paper Fig. 10a)", yaxis_title="mm")
     styled_plot(fig, height=280, key="rain_primary_bar")
 
+    cum_dates, cum_vals = cumulative_series(s)
+    roll_dates, roll_vals = rolling_sum_series(s, window_days=3)
+    if cum_dates:
+        fig_cum = go.Figure()
+        fig_cum.add_trace(
+            go.Scatter(x=cum_dates, y=cum_vals, mode="lines+markers",
+                       name="Running total (mm)", line=dict(color=SCAR, width=2))
+        )
+        fig_cum.add_trace(
+            go.Bar(x=roll_dates, y=roll_vals, name="3-day total (mm)",
+                   marker_color=BODY, opacity=0.45)
+        )
+        fig_cum.add_vline(x=event_ms, line_dash="dot", line_color=BAD, annotation_text="landslide")
+        fig_cum.update_layout(
+            title=f"Running total and 3-day rainfall — {s.station}",
+            yaxis_title="mm",
+        )
+        styled_plot(fig_cum, height=260, key="rain_cum_plot")
+
     if len(bundle.series) > 1:
         fig_multi = go.Figure()
         for idx, ser in enumerate(bundle.series):
