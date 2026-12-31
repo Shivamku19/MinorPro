@@ -311,3 +311,26 @@ def test_chunk_word_counts_and_top_keywords(chunks):
     assert len(kws) <= 5
     assert all(isinstance(w, str) and count >= 1 for w, count in kws)
     assert top_keywords(chunks, top_n=0) == []
+
+
+def test_filter_scores_average_witness_count_and_benchmark_csv(retriever, chunks, embedder):
+    from core.retriever import (
+        average_retrieval_score,
+        benchmark_to_csv,
+        distinct_witnesses_in_results,
+        filter_results_by_min_score,
+    )
+
+    results = retriever.retrieve(DEFAULT_QUERY, top_k=6)
+    avg = average_retrieval_score(results)
+    assert 0.0 <= avg <= 1.0
+    assert distinct_witnesses_in_results(results) >= 1
+
+    filtered = filter_results_by_min_score(results, min_score=results[0].score)
+    assert len(filtered) >= 1
+    assert average_retrieval_score([]) == 0.0
+
+    outcomes = benchmark_retrievers(chunks, DEFAULT_QUERY, embedder, top_k=5, include_dpr=False)
+    lines = benchmark_to_csv(outcomes).strip().splitlines()
+    assert lines[0].startswith("method,available,min,max,mean,")
+    assert len(lines) == len(outcomes) + 1
