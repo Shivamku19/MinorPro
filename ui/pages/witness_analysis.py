@@ -504,6 +504,7 @@ def _render_evaluation(doc, results, summary, client, chunks) -> None:
         if ev is None:
             empty("Score the summary with ROUGE / BERTScore (if reference supplied) and 5-dimension LLM-as-a-judge.")
         else:
+            st.caption(rouge_summary_line(ev))
             metrics = list(ev.rouge) + ([ev.bertscore] if ev.bertscore else [])
             table(["Metric", "Score", "Notes"], [
                 [m.name, f"{m.value:.4f}" if m.available and m.value is not None else "—", m.detail]
