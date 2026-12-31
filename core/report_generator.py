@@ -71,6 +71,8 @@ class ReportBundle:
     monte_carlo: Any | None = None
     oversight_flags: list[str] = field(default_factory=list)
 
+    investigator_name: str | None = None
+    case_notes: str | None = None
     extra_limitations: list[str] = field(default_factory=list)
 
 
