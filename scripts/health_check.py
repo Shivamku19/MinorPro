@@ -37,6 +37,20 @@ def check_optional_packages() -> dict[str, str]:
     }
 
 
+def check_sample_files() -> dict[str, dict[str, float | int]]:
+    """Report file count and total size in MB for each bundled sample folder."""
+    out: dict[str, dict[str, float | int]] = {}
+    for label, folder in (
+        ("sample_witness_reports", SAMPLE_REPORTS_DIR),
+        ("sample_images", SAMPLE_IMAGES_DIR),
+        ("sample_rainfall_csvs", SAMPLE_RAINFALL_DIR),
+    ):
+        files = [p for p in folder.glob("*") if p.is_file()]
+        total_mb = round(sum(p.stat().st_size for p in files) / (1024 * 1024), 2)
+        out[label] = {"count": len(files), "size_mb": total_mb}
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     import json
 
