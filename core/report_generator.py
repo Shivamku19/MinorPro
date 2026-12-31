@@ -756,6 +756,10 @@ def build_investigation_text(bundle: ReportBundle) -> str:
         lines.append(f"Location: {bundle.event_location}")
     if bundle.event_date:
         lines.append(f"Event date: {bundle.event_date}")
+    if bundle.investigator_name:
+        lines.append(f"Investigator: {bundle.investigator_name}")
+    if bundle.case_notes:
+        lines.extend(["", "CASE NOTES", "----------", bundle.case_notes.strip()])
     if bundle.summary_markdown:
         lines.extend(["", "WITNESS TIMELINE", "----------------", bundle.summary_markdown.strip()])
     if bundle.geometry is not None:
