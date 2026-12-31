@@ -327,6 +327,8 @@ def build_report(bundle: ReportBundle, out_path: str | Path) -> Path:
         meta.append(["Occurrence date", str(bundle.event_date)])
     if bundle.document_name:
         meta.append(["Witness report", f"{bundle.document_name} ({bundle.document_pages} pages)"])
+    if bundle.investigator_name:
+        meta.append(["Investigator", bundle.investigator_name])
     if bundle.image_path:
         meta.append(["Landslide photograph", Path(bundle.image_path).name])
     s.append(_table(meta, st, [45 * mm, content_width - 45 * mm]))
