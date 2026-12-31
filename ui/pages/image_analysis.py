@@ -723,6 +723,22 @@ def _geometry_section() -> None:
         f"If taken from overhead: **{comp['overhead_m3']:,.0f} m³** · "
         f"If taken from ground level ({geom.deposition_angle_deg:g}°): **{comp['ground_m3']:,.0f} m³**"
     )
+    err10 = estimate_error_for_scale_change(geom.debris_volume_m3, pct=10.0)
+    st.caption(
+        f"If both reference sizes are off by 10%, volume swings from "
+        f"**{err10['low_m3']:,.0f}** to **{err10['high_m3']:,.0f} m³**."
+    )
+    with st.expander("Plain-language summary & slope angle table"):
+        for bullet in geometry_summary_bullets(geom):
+            st.caption(f"• {bullet}")
+        st.dataframe(pd.DataFrame(angle_sensitivity_table(geom)), use_container_width=True, hide_index=True)
+        st.download_button(
+            "Download slope angle table (CSV)",
+            data=angle_table_to_csv(geom).encode("utf-8"),
+            file_name="slope_angle_sensitivity.csv",
+            mime="text/csv",
+            key="dl_angle_table_csv",
+        )
     with st.expander("Calculation steps"):
         st.dataframe(pd.DataFrame(geom.steps()), use_container_width=True, hide_index=True)
         import json
