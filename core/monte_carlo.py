@@ -578,3 +578,13 @@ def sample_count_warning(n_valid: int, min_recommended: int = 500) -> str | None
             "Try more samples or check the reference boxes."
         )
     return None
+
+
+def volume_range_summary(mc: MonteCarloResult) -> str:
+    """Return one simple sentence describing the likely debris volume range."""
+    if mc.n_valid <= 0:
+        return "No valid volume range could be computed."
+    med = mc.debris_volume.median
+    lo, hi = mc.debris_volume.ci(mc.ci_level)
+    pct = int(mc.ci_level * 100)
+    return f"Most likely around {med:,.0f} m³, with a {pct}% range from {lo:,.0f} to {hi:,.0f} m³."
