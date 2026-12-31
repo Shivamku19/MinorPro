@@ -866,3 +866,64 @@ def build_report_filename(
         parts.append(datetime.now().strftime("%Y%m%d_%H%M%S"))
     clean_ext = ext.lstrip(".") or "pdf"
     return f"{'_'.join(parts)}.{clean_ext}"
+
+
+def build_html_summary(bundle: ReportBundle) -> str:
+    """Create a simple standalone HTML summary you can print or open anywhere."""
+    import html
+
+    esc = html.escape
+    sections: list[str] = [
+        f"<h1>{esc(bundle.title)}</h1>",
+        f"<p class='meta'>{esc(bundle.subtitle)} &middot; Generated {datetime.now().strftime('%Y-%m-%d %H:%M')}</p>",
+    ]
+    meta_bits = []
+    if bundle.event_location:
+        meta_bits.append(f"<strong>Location:</strong> {esc(str(bundle.event_location))}")
+    if bundle.event_date:
+        meta_bits.append(f"<strong>Date:</strong> {esc(str(bundle.event_date))}")
+    if bundle.investigator_name:
+        meta_bits.append(f"<strong>Investigator:</strong> {esc(bundle.investigator_name)}")
+    if meta_bits:
+        sections.append(f"<p>{' &nbsp;|&nbsp; '.join(meta_bits)}</p>")
+    if bundle.case_notes:
+        sections.append(f"<h2>Case Notes</h2><p>{esc(bundle.case_notes)}</p>")
+    if bundle.summary_markdown:
+        sections.append(f"<h2>Witness Timeline</h2><pre>{esc(bundle.summary_markdown.strip())}</pre>")
+    if bundle.geometry is not None:
+        g = bundle.geometry
+        sections.append(
+            "<h2>Landslide Size</h2><ul>"
+            f"<li>Scar height: {g.scar_height_m:.2f} m</li>"
+            f"<li>Scar width: {g.scar_width_m:.2f} m</li>"
+            f"<li>Average debris depth: {g.debris_height_avg_m:.2f} m</li>"
+            f"<li>Debris volume: {g.debris_volume_m3:,.1f} m&sup3;</li></ul>"
+        )
+    if bundle.monte_carlo is not None:
+        mc = bundle.monte_carlo
+        lo, hi = mc.debris_volume.ci(mc.ci_level)
+        sections.append(
+            "<h2>Uncertainty Range</h2>"
+            f"<p>Median: {mc.debris_volume.median:,.1f} m&sup3; "
+            f"({int(mc.ci_level * 100)}% range: {lo:,.1f} to {hi:,.1f} m&sup3;, "
+            f"{mc.n_valid:,} valid samples).</p>"
+        )
+    if bundle.rainfall_findings:
+        items = "".join(f"<li>{esc(line)}</li>" for line in bundle.rainfall_findings)
+        sections.append(f"<h2>Rainfall Notes</h2><ul>{items}</ul>")
+    if bundle.oversight_flags:
+        items = "".join(f"<li>{esc(flag)}</li>" for flag in bundle.oversight_flags)
+        sections.append(f"<h2>Things to Double-Check</h2><ul>{items}</ul>")
+
+    body = "\n".join(sections)
+    return (
+        "<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>"
+        f"<title>{esc(bundle.title)}</title>"
+        "<style>"
+        "body{font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#1b2430;line-height:1.5;}"
+        "h1{color:#0f2b46;margin-bottom:.25rem;}h2{color:#14537a;margin-top:1.5rem;border-bottom:1px solid #d5dfe8;padding-bottom:.25rem;}"
+        ".meta{color:#5c6b7a;font-size:.9rem;margin-top:0;}"
+        "pre{white-space:pre-wrap;background:#f4f7fa;padding:1rem;border-radius:6px;font-family:inherit;font-size:.92rem;}"
+        "</style></head><body>"
+        f"{body}</body></html>\n"
+    )
