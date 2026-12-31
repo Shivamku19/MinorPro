@@ -588,3 +588,15 @@ def volume_range_summary(mc: MonteCarloResult) -> str:
     lo, hi = mc.debris_volume.ci(mc.ci_level)
     pct = int(mc.ci_level * 100)
     return f"Most likely around {med:,.0f} m³, with a {pct}% range from {lo:,.0f} to {hi:,.0f} m³."
+
+
+def mc_plain_text_summary(mc: MonteCarloResult) -> str:
+    """Build a short copy-pasteable text block of simulation findings."""
+    rel = mc.debris_volume.relative_ci_width_pct(mc.ci_level)
+    lines = [
+        f"Mode: {mc.mode}",
+        f"Valid samples: {mc.n_valid:,} of {mc.n_requested:,} ({mc.rejection_rate_pct:.1f}% dropped)",
+        volume_range_summary(mc),
+        f"Spread label: {uncertainty_confidence_label(rel)}",
+    ]
+    return "\n".join(lines) + "\n"
